@@ -25,6 +25,12 @@ The first run, kept in [`before/`](before/), found **30 issues** in `src/main/ja
 | UseUtilityClass | `LicenseGraphApplication.java:13` | E | A false positive: Spring Boot needs the application class to be instantiable. Suppress it on the class with a comment. |
 | UncommentedEmptyConstructor | `asset/Asset.java:65` | B | Fixed. |
 
+### Found by the PostgreSQL integration tests, not by PMD
+
+| Problem | Where | Owner | Details |
+|---|---|---|---|
+| `policyId` longer than 100 characters returns 500 `INTERNAL_ERROR` on PostgreSQL | `policy/CreatePolicyRequest.java` | A | The column is `varchar(100)`, but the request only checks the pattern, not the length. Add `@Size(max = 100)` so the client gets 400 `VALIDATION_ERROR`. |
+
 ## Rules turned off
 
 | Rule | Hits | Reason |

@@ -1,6 +1,7 @@
 package com.licensegraph.asset;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.licensegraph.common.AssetRef;
 import com.licensegraph.common.AssetType;
@@ -14,14 +15,20 @@ import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 /**
- * AI-assisted: Checks that a stored asset survives an application restart on the persistent {@code
- * postgres} profile (Module B, tasks B6 and B10).
+ * AI-assisted: External integration test of the asset table on the persistent {@code postgres}
+ * profile (Module B, tasks B6, B10 and B15).
  *
- * <p>Runs only when {@code DB_URL} is set, because CI has no PostgreSQL. See the README's
- * Database section for how to run it locally.
+ * <p><b>Integrates with:</b> PostgreSQL through the JDBC driver and Hibernate, using only the
+ * asset repository. The cross-module checks are in
+ * {@code com.licensegraph.persistence.PostgresSchemaIntegrationTest} and
+ * {@code PostgresRestartApiIntegrationTest}.
+ *
+ * <p>Runs only when {@code DB_URL} is set: in CI, against the PostgreSQL service container;
+ * locally, see the README's Database section.
  */
 @EnabledIfEnvironmentVariable(named = "DB_URL", matches = ".+")
 class AssetPersistenceRestartTest {
@@ -49,6 +56,29 @@ class AssetPersistenceRestartTest {
             assertThat(found.getType()).isEqualTo(AssetType.DATASET);
             assertThat(found.getPolicy()).isEqualTo(policy);
             assertThat(found.getMetadata()).isEqualTo("restart check");
+        }
+    }
+
+    @Test
+    void postgresDuplicateErrorIsRecognisedButOtherFailuresAreNot() {
+        String clientId = "duplicate-test-" + UUID.randomUUID();
+        AssetRef ref = new AssetRef("dataset-A", 1);
+        PolicyRef policy = new PolicyRef("license-A", 1);
+
+        try (ConfigurableApplicationContext context = startApplication()) {
+            AssetRepository repository = context.getBean(AssetRepository.class);
+            repository.saveAndFlush(new Asset(clientId, ref, AssetType.DATASET, policy, null));
+
+            // The real PostgreSQL error names the constraint, so AssetService answers 409.
+            assertThatThrownBy(() -> repository.saveAndFlush(
+                    new Asset(clientId, ref, AssetType.MODEL, policy, null)))
+                    .isInstanceOfSatisfying(DataIntegrityViolationException.class,
+                            ex -> assertThat(AssetService.violatesUniqueVersion(ex)).isTrue());
+            // PostgreSQL rejects NUL in text, but that is not a duplicate (the PMD-found bug).
+            assertThatThrownBy(() -> repository.saveAndFlush(new Asset(clientId,
+                    new AssetRef("dataset-A", 2), AssetType.DATASET, policy, "bad\u0000byte")))
+                    .isInstanceOfSatisfying(DataIntegrityViolationException.class,
+                            ex -> assertThat(AssetService.violatesUniqueVersion(ex)).isFalse());
         }
     }
 
