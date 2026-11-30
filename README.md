@@ -172,7 +172,7 @@ The schema is in [`docs/schema.sql`](docs/schema.sql): the six tables, one per m
 psql -h localhost -U licensegraph -d licensegraph -f docs/schema.sql
 ```
 
-Versioned Flyway migrations are planned for Iteration 2. Flyway is already a dependency but is switched off.
+We do not use versioned migrations such as Flyway. The T2 plan listed them for Iteration 2, but every schema change in T4 only adds tables or columns, which Hibernate's `update` mode applies at startup without touching existing data. Keeping one source of truth (the entities) avoids keeping SQL migrations and entities in step by hand. The Flyway dependency was removed.
 
 ### Adding tables (all modules)
 
@@ -826,7 +826,7 @@ LicenseGraph does not copy any third-party source code into the repository. It u
 | Jackson 2.18 | JSON serialization of requests and responses | Apache 2.0 |
 | H2 Database 2.3.232 | In-memory database for the `test` profile | MPL 2.0 or EPL 1.0 |
 | PostgreSQL JDBC Driver 42.7.5 | Connecting to PostgreSQL in the `postgres` profile | BSD 2-Clause |
-| Flyway 10.20 | Schema migrations, planned for Iteration 2 (dependency present, switched off) | Apache 2.0 |
+| PMD 7 (through maven-pmd-plugin 3.26.0) | Static analysis (`config/pmd/ruleset.xml`) | BSD-style |
 | JUnit 5.11 | Unit and integration tests | EPL 2.0 |
 | Mockito 5.14 | Test doubles for other modules' interfaces | MIT |
 | AssertJ 3.26 | Test assertions | Apache 2.0 |

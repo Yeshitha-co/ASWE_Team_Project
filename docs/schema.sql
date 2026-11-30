@@ -8,8 +8,7 @@
 --   psql -h localhost -U licensegraph -d licensegraph -f docs/schema.sql
 --
 -- Generated from the entities with Hibernate's schema export against PostgreSQL 17.
--- Regenerate it whenever an entity changes. Versioned Flyway migrations replace it in
--- Iteration 2.
+-- Regenerate it whenever an entity changes.
 --
 -- Tables by module: license_policies (A), assets (B), derivation_edge and
 -- derivation_edge_conflict (C), decision_audit (D), api_clients (E).
