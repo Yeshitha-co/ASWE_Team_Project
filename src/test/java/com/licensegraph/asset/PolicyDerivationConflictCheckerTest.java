@@ -24,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -227,6 +228,45 @@ class PolicyDerivationConflictCheckerTest {
 
         assertThat(conflicts).containsExactly(
                 new PolicyConflict(DATASET_A, policyOf(DATASET_A), "derivatives"));
+    }
+
+    @Test
+    void noGraphMapAtAllChecksEachInputOnItsOwn() {
+        forbid(DATASET_A, true, false);
+
+        List<PolicyConflict> conflicts = checker.check(CLIENT,
+                List.of(new DerivationInput(DATASET_A, RelationType.DERIVED_FROM)), null);
+
+        assertThat(conflicts).containsExactly(
+                new PolicyConflict(DATASET_A, policyOf(DATASET_A), "derivatives"));
+    }
+
+    @Test
+    void graphWithoutNodesChecksTheInputOnItsOwn() {
+        forbid(DATASET_A, true, false);
+        LineageGraph empty = new LineageGraph(DATASET_A, null, List.of());
+
+        List<PolicyConflict> conflicts = checker.check(CLIENT,
+                List.of(new DerivationInput(DATASET_A, RelationType.DERIVED_FROM)),
+                graphs(empty));
+
+        assertThat(conflicts).containsExactly(
+                new PolicyConflict(DATASET_A, policyOf(DATASET_A), "derivatives"));
+    }
+
+    @Test
+    void graphWithoutTheInputItselfStillChecksTheInput() {
+        // C's graphs include the root, but the checker adds the input in case one does not.
+        forbid(MODEL_B, true, false);
+        LineageGraph upstreamOnly = new LineageGraph(MODEL_B, Set.of(DATASET_A),
+                List.of());
+
+        List<PolicyConflict> conflicts = checker.check(CLIENT,
+                List.of(new DerivationInput(MODEL_B, RelationType.FINE_TUNED_FROM)),
+                graphs(upstreamOnly));
+
+        assertThat(conflicts).containsExactly(
+                new PolicyConflict(MODEL_B, policyOf(MODEL_B), "derivatives"));
     }
 
     @Test

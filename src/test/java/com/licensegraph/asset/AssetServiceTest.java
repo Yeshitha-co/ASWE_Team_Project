@@ -237,6 +237,40 @@ class AssetServiceTest {
         verifyNoInteractions(repository, policyLookup);
     }
 
+    static Stream<Arguments> validBoundaryRequests() {
+        return Stream.of(
+                Arguments.of("assetId of 1 character",
+                        request("a", 1, "dataset", "license-A", 1, null)),
+                Arguments.of("assetId of 255 characters",
+                        request("a".repeat(255), 1, "dataset", "license-A", 1, null)),
+                Arguments.of("assetId with '.', '_' and '-'",
+                        request("data.set_A-1", 1, "dataset", "license-A", 1, null)),
+                Arguments.of("largest int version",
+                        request("dataset-A", Integer.MAX_VALUE, "dataset", "license-A", 1, null)),
+                Arguments.of("type model", request("dataset-A", 1, "model", "license-A", 1, null)),
+                Arguments.of("type code", request("dataset-A", 1, "code", "license-A", 1, null)),
+                Arguments.of("type in upper case",
+                        request("dataset-A", 1, "DATASET", "license-A", 1, null)),
+                Arguments.of("empty metadata",
+                        request("dataset-A", 1, "dataset", "license-A", 1, "")));
+    }
+
+    /**
+     * AI-assisted: Valid partitions at their boundaries (see docs/testing/partitions-asset.md).
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("validBoundaryRequests")
+    void validBoundaryRequestIsRegistered(String description, RegisterAssetRequest request) {
+        when(policyLookup.findPolicy(CLIENT, LICENSE_A_V1))
+                .thenReturn(Optional.of(LICENSE_A_V1_VIEW));
+        when(repository.saveAndFlush(any(Asset.class))).thenAnswer(call -> call.getArgument(0));
+
+        AssetResponse response = service.register(CLIENT, request);
+
+        assertThat(response.assetId()).isEqualTo(request.assetId());
+        assertThat(response.version()).isEqualTo(request.version());
+    }
+
     @Test
     void metadataAtMaximumLengthIsAccepted() {
         when(policyLookup.findPolicy(CLIENT, LICENSE_A_V1))
