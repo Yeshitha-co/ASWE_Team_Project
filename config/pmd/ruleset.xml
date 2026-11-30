@@ -1,15 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  LicenseGraph PMD ruleset. Starts from PMD's own quickstart ruleset, the recommended
-  starting point for new projects. Rules we turn off, and why, are listed in the README
-  (Static analysis section).
+  LicenseGraph PMD ruleset: PMD's quickstart ruleset plus the errorprone category.
+  Every rule turned off here is listed, with its reason, in the README (Static analysis)
+  and in reports/static-analysis/triage.md.
 -->
 <ruleset name="LicenseGraph"
          xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
-    <description>PMD quickstart ruleset for LicenseGraph.</description>
+    <description>PMD quickstart and errorprone rules for LicenseGraph.</description>
 
-    <rule ref="rulesets/java/quickstart.xml"/>
-    <rule ref="category/java/errorprone.xml"/>
+    <rule ref="rulesets/java/quickstart.xml">
+        <!-- SLF4J placeholders already defer formatting, and we only log at error level. -->
+        <exclude name="GuardLogStatement"/>
+    </rule>
+
+    <rule ref="category/java/errorprone.xml">
+        <!-- The literals are the API rules themselves (version < 1, one-step cycle). -->
+        <exclude name="AvoidLiteralsInIfCondition"/>
+        <!-- code() and details() are record-style accessors for fields of the same name. -->
+        <exclude name="AvoidFieldNameMatchingMethodName"/>
+    </rule>
 </ruleset>
