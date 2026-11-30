@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LicenseGraph PMD ruleset. Starts from PMD's own quickstart ruleset, the recommended
+  starting point for new projects. Rules we turn off, and why, are listed in the README
+  (Static analysis section).
+-->
+<ruleset name="LicenseGraph"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+    <description>PMD quickstart ruleset for LicenseGraph.</description>
+
+    <rule ref="rulesets/java/quickstart.xml"/>
+    <rule ref="category/java/errorprone.xml"/>
+</ruleset>

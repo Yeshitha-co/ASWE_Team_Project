@@ -133,6 +133,24 @@
                 </executions>
             </plugin>
 
+            <!--
+              Static analysis. `mvn pmd:check` (or `mvn verify`) runs PMD on the service code with the
+              ruleset in config/pmd/ruleset.xml and writes target/pmd.xml and target/site/pmd.html.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-pmd-plugin</artifactId>
+                <version>3.26.0</version>
+                <configuration>
+                    <rulesets>
+                        <ruleset>config/pmd/ruleset.xml</ruleset>
+                    </rulesets>
+                    <targetJdk>17</targetJdk>
+                    <printFailingErrors>true</printFailingErrors>
+                    <linkXRef>false</linkXRef>
+                </configuration>
+            </plugin>
+
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-checkstyle-plugin</artifactId>
