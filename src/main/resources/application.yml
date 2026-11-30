@@ -16,6 +16,8 @@ spring:
     default: test
 
 server:
+  # Cloud Run tells the container which port to listen on through PORT; 8080 everywhere else.
+  port: ${PORT:8080}
   servlet:
     encoding:
       charset: UTF-8
