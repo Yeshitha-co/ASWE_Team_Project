@@ -1,0 +1,88 @@
+﻿{
+  "policies": [
+    {
+      "policyId": "load-license-A",
+      "version": 1,
+      "commercialUse": false,
+      "redistribution": true,
+      "derivatives": true,
+      "aiTraining": true,
+      "attributionRequired": true,
+      "shareAlike": false
+    },
+    {
+      "policyId": "load-license-B",
+      "version": 1,
+      "commercialUse": true,
+      "redistribution": true,
+      "derivatives": true,
+      "aiTraining": true,
+      "attributionRequired": false,
+      "shareAlike": false
+    },
+    {
+      "policyId": "load-license-C",
+      "version": 1,
+      "commercialUse": true,
+      "redistribution": false,
+      "derivatives": true,
+      "aiTraining": true,
+      "attributionRequired": false,
+      "shareAlike": false
+    }
+  ],
+  "assets": [
+    {
+      "assetId": "Load-Dataset-A",
+      "version": 1,
+      "type": "dataset",
+      "policyId": "load-license-A",
+      "policyVersion": 1,
+      "metadata": "Load test source dataset"
+    },
+    {
+      "assetId": "Load-Model-B",
+      "version": 1,
+      "type": "model",
+      "policyId": "load-license-B",
+      "policyVersion": 1,
+      "metadata": "Load test trained model"
+    },
+    {
+      "assetId": "Load-Model-C",
+      "version": 1,
+      "type": "model",
+      "policyId": "load-license-C",
+      "policyVersion": 1,
+      "metadata": "Load test fine-tuned model"
+    }
+  ],
+  "derivations": [
+    {
+      "output": {
+        "assetId": "Load-Model-B",
+        "version": 1
+      },
+      "inputs": [
+        {
+          "assetId": "Load-Dataset-A",
+          "version": 1,
+          "relation": "trained-on"
+        }
+      ]
+    },
+    {
+      "output": {
+        "assetId": "Load-Model-C",
+        "version": 1
+      },
+      "inputs": [
+        {
+          "assetId": "Load-Model-B",
+          "version": 1,
+          "relation": "fine-tuned-from"
+        }
+      ]
+    }
+  ]
+}
