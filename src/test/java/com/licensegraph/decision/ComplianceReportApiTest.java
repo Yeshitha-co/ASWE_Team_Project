@@ -194,7 +194,7 @@ class ComplianceReportApiTest extends ApiTestBase {
 
     /** Generating a report must not append audit records. */
     @Test
-    void generatingAReportDoesNotSaveDecisions() {
+    void generatingReportDoesNotSaveDecisions() {
         asCaller().when().get(REPORT).then().statusCode(200);
         asCaller().when().get(REPORT).then().statusCode(200);
 
@@ -282,4 +282,75 @@ class ComplianceReportApiTest extends ApiTestBase {
                 .statusCode(401)
                 .body("code", equalTo("INVALID_API_KEY"));
     }
+
+    /**
+     * AI-assisted: D15-B verifies that the compliance report includes
+     * conflicts stored by Module C when recording a derivation.
+     */
+    @Test
+    void reportIncludesStoredPolicyConflicts() {
+        // Register a policy that forbids creating derivatives.
+        asCaller()
+                .contentType("application/json")
+                .body("""
+                        { "policyId": "license-no-derivatives", "version": 1,
+                          "commercialUse": true, "redistribution": true,
+                          "derivatives": false, "aiTraining": true,
+                          "attributionRequired": false, "shareAlike": false }
+                        """)
+                .when()
+                .post("/api/policies")
+                .then()
+                .statusCode(201);
+
+        // Register a dataset using the restrictive policy.
+        registerAsset(
+                "dataset-conflicted",
+                "dataset",
+                "license-no-derivatives");
+
+        // Deriving model-B from this dataset records a policy conflict.
+        asCaller()
+                .contentType("application/json")
+                .body("""
+                        {
+                          "output": { "assetId": "model-B", "version": 1 },
+                          "inputs": [
+                            {
+                              "assetId": "dataset-conflicted",
+                              "version": 1,
+                              "relation": "trained-on"
+                            }
+                          ]
+                        }
+                        """)
+                .when()
+                .post("/api/derivations")
+                .then()
+                .statusCode(201)
+                .body("conflicts", hasSize(1))
+                .body("conflicts[0].field", equalTo("derivatives"));
+
+        // model-C inherits the conflict through model-B.
+
+        // model-C inherits the conflict through model-B.
+        asCaller()
+                .when()
+                .get(REPORT)
+                .then()
+                .statusCode(200)
+                .body("conflicts", hasSize(1))
+                .body("conflicts[0].source.assetId",
+                        equalTo("dataset-conflicted"))
+                .body("conflicts[0].source.version",
+                        equalTo(1))
+                .body("conflicts[0].policy.policyId",
+                        equalTo("license-no-derivatives"))
+                .body("conflicts[0].policy.version",
+                        equalTo(1))
+                .body("conflicts[0].field",
+                        equalTo("derivatives"));
+
+    }
+
 }
