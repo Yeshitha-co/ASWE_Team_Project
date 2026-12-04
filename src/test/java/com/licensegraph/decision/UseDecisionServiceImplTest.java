@@ -30,6 +30,7 @@ import com.licensegraph.policy.PolicyRules;
 import com.licensegraph.policy.PolicyView;
 import com.licensegraph.policy.RuleOutcome;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -614,6 +615,280 @@ class UseDecisionServiceImplTest {
     }
 
 
+    /**
+     * Verifies that an empty replacement map preserves the original
+     * evaluation result and does not create an audit record.
+     *
+     * <p>AI-assisted: T4 hypothetical evaluation test.
+     */
+    @Test
+    void evaluateWithEmptyReplacementsMatchesEvaluate() {
+
+        String clientId = "client-1";
+        AssetRef target = new AssetRef("Model-C", 1);
+        PolicyRef licenseC = new PolicyRef("License-C", 1);
+
+        LineageGraph graph = new LineageGraph(
+                target,
+                Set.of(target),
+                List.of()
+        );
+
+        when(lineageQueryService.findAncestors(clientId, target))
+                .thenReturn(graph);
+
+        when(assetLookup.findAsset(clientId, target))
+                .thenReturn(Optional.of(
+                        new AssetView(target, null, licenseC)
+                ));
+
+        PolicyView policyC = new PolicyView(
+                licenseC,
+                true, true, true, true, false, false
+        );
+
+        when(policyLookup.findPolicy(clientId, licenseC))
+                .thenReturn(Optional.of(policyC));
+
+        when(policyRules.check(policyC, IntendedUse.COMMERCIAL))
+                .thenReturn(new RuleOutcome(true, null));
+
+        when(policyRules.obligations(target, policyC))
+                .thenReturn(List.of());
+
+        when(policyRules.mergeObligations(anyList()))
+                .thenReturn(List.of());
+
+        UseDecisionResult original = service.evaluate(
+                clientId,
+                target,
+                IntendedUse.COMMERCIAL
+        );
+
+        UseDecisionResult hypothetical =
+                service.evaluateWithReplacements(
+                        clientId,
+                        target,
+                        IntendedUse.COMMERCIAL,
+                        Map.of()
+                );
+
+        assertEquals(original.decision(), hypothetical.decision());
+        assertEquals(original.target(), hypothetical.target());
+        assertEquals(original.use(), hypothetical.use());
+
+        assertEquals(
+                original.evaluatedPolicies(),
+                hypothetical.evaluatedPolicies()
+        );
+
+        assertEquals(
+                original.blockingPaths(),
+                hypothetical.blockingPaths()
+        );
+
+        assertEquals(
+                original.obligations(),
+                hypothetical.obligations()
+        );
+
+        assertEquals(Decision.ALLOW, hypothetical.decision());
+
+        // Neither pure evaluation should save an audit record.
+        verifyNoInteractions(decisionAuditStore);
+    }
+
+    /**
+     * Verifies that replacing a blocking license changes the
+     * hypothetical result from DENY to ALLOW without modifying
+     * the original asset or saving a decision.
+     *
+     * <p>AI-assisted: T4 policy replacement evaluation test.
+     */
+    @Test
+    void evaluateWithReplacementsChangesDenyToAllow() {
+
+        String clientId = "client-1";
+
+        AssetRef datasetA = new AssetRef("Dataset-A", 1);
+        AssetRef modelB = new AssetRef("Model-B", 1);
+        AssetRef modelC = new AssetRef("Model-C", 1);
+
+        PolicyRef licenseA1 = new PolicyRef("License-A", 1);
+        PolicyRef licenseA2 = new PolicyRef("License-A", 2);
+        PolicyRef licenseB = new PolicyRef("License-B", 1);
+        PolicyRef licenseC = new PolicyRef("License-C", 1);
+
+        // Dataset-A -> Model-B -> Model-C
+        LineageGraph graph = new LineageGraph(
+                modelC,
+                Set.of(datasetA, modelB, modelC),
+                List.of(
+                        new LineageEdge(datasetA, modelB, null),
+                        new LineageEdge(modelB, modelC, null)
+                )
+        );
+
+        when(lineageQueryService.findAncestors(clientId, modelC))
+                .thenReturn(graph);
+
+        when(assetLookup.findAsset(clientId, datasetA))
+                .thenReturn(Optional.of(
+                        new AssetView(datasetA, null, licenseA1)
+                ));
+
+        when(assetLookup.findAsset(clientId, modelB))
+                .thenReturn(Optional.of(
+                        new AssetView(modelB, null, licenseB)
+                ));
+
+        when(assetLookup.findAsset(clientId, modelC))
+                .thenReturn(Optional.of(
+                        new AssetView(modelC, null, licenseC)
+                ));
+
+        // Original license blocks commercial use.
+        PolicyView policyA1 = new PolicyView(
+                licenseA1,
+                false, true, true, true, true, false
+        );
+
+        // Replacement license permits commercial use.
+        PolicyView policyA2 = new PolicyView(
+                licenseA2,
+                true, true, true, true, true, false
+        );
+
+        PolicyView policyB = new PolicyView(
+                licenseB,
+                true, true, true, true, false, false
+        );
+
+        PolicyView policyC = new PolicyView(
+                licenseC,
+                true, true, true, true, false, false
+        );
+
+        when(policyLookup.findPolicy(clientId, licenseA1))
+                .thenReturn(Optional.of(policyA1));
+
+        when(policyLookup.findPolicy(clientId, licenseA2))
+                .thenReturn(Optional.of(policyA2));
+
+        when(policyLookup.findPolicy(clientId, licenseB))
+                .thenReturn(Optional.of(policyB));
+
+        when(policyLookup.findPolicy(clientId, licenseC))
+                .thenReturn(Optional.of(policyC));
+
+        when(policyRules.check(policyA1, IntendedUse.COMMERCIAL))
+                .thenReturn(new RuleOutcome(false, "commercialUse"));
+
+        when(policyRules.check(policyA2, IntendedUse.COMMERCIAL))
+                .thenReturn(new RuleOutcome(true, null));
+
+        when(policyRules.check(policyB, IntendedUse.COMMERCIAL))
+                .thenReturn(new RuleOutcome(true, null));
+
+        when(policyRules.check(policyC, IntendedUse.COMMERCIAL))
+                .thenReturn(new RuleOutcome(true, null));
+
+        when(policyRules.obligations(any(), any()))
+                .thenReturn(List.of());
+
+        when(policyRules.mergeObligations(anyList()))
+                .thenReturn(List.of());
+
+        // Evaluate using the original license versions.
+        UseDecisionResult original = service.evaluate(
+                clientId,
+                modelC,
+                IntendedUse.COMMERCIAL
+        );
+
+        assertEquals(Decision.DENY, original.decision());
+        assertEquals(1, original.blockingPaths().size());
+
+        // Hypothetically replace License-A:v1 with License-A:v2.
+        UseDecisionResult hypothetical =
+                service.evaluateWithReplacements(
+                        clientId,
+                        modelC,
+                        IntendedUse.COMMERCIAL,
+                        Map.of(licenseA1, licenseA2)
+                );
+
+        assertEquals(Decision.ALLOW, hypothetical.decision());
+        assertTrue(hypothetical.blockingPaths().isEmpty());
+
+        assertEquals(
+                Set.of(licenseA2, licenseB, licenseC),
+                Set.copyOf(hypothetical.evaluatedPolicies())
+        );
+
+        assertTrue(
+                !hypothetical.evaluatedPolicies().contains(licenseA1)
+        );
+
+        // Re-evaluating without replacements still gives DENY.
+        UseDecisionResult unchanged = service.evaluate(
+                clientId,
+                modelC,
+                IntendedUse.COMMERCIAL
+        );
+
+        assertEquals(Decision.DENY, unchanged.decision());
+
+        // No stored decision or asset assignment was modified.
+        verifyNoInteractions(decisionAuditStore);
+    }
+
+    /**
+     * Verifies that a replacement policy must exist within the
+     * authenticated client's policy scope.
+     *
+     * <p>AI-assisted: T4 missing replacement policy test.
+     */
+    @Test
+    void evaluateWithReplacementsRejectsMissingPolicy() {
+
+        String clientId = "client-1";
+        AssetRef target = new AssetRef("Model-C", 1);
+
+        PolicyRef originalPolicy = new PolicyRef("License-A", 1);
+        PolicyRef missingPolicy = new PolicyRef("License-A", 2);
+
+        LineageGraph graph = new LineageGraph(
+                target,
+                Set.of(target),
+                List.of()
+        );
+
+        when(lineageQueryService.findAncestors(clientId, target))
+                .thenReturn(graph);
+
+        when(assetLookup.findAsset(clientId, target))
+                .thenReturn(Optional.of(
+                        new AssetView(target, null, originalPolicy)
+                ));
+
+        // Version 2 is not available to this client.
+        when(policyLookup.findPolicy(clientId, missingPolicy))
+                .thenReturn(Optional.empty());
+
+        assertThrows(
+                NotFoundException.class,
+                () -> service.evaluateWithReplacements(
+                        clientId,
+                        target,
+                        IntendedUse.COMMERCIAL,
+                        Map.of(originalPolicy, missingPolicy)
+                )
+        );
+
+        // A failed hypothetical evaluation must not save anything.
+        verifyNoInteractions(decisionAuditStore);
+    }
 
 
 
