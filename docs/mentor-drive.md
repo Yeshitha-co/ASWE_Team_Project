@@ -1,6 +1,6 @@
 # Mentor drive guide
 
-The public service URL is `https://licensegraph-3ap32tan3a-ue.a.run.app`. The revision running on December 3 serves the T2 API. Impact analysis and the compliance report are in the repository and in the Postman collection. They return 404 from that revision until the service is redeployed from a commit that contains them.
+The public service URL is `https://licensegraph-3ap32tan3a-ue.a.run.app`. Revision `licensegraph-00004-4xv` serves impact analysis and the compliance report, and both calls are in the Postman collection.
 
 The mentor does not need a Google account to call the API. GCP project access is optional and separate.
 
@@ -38,7 +38,7 @@ java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar \
 
 Each `--instance` name gets its own key file under `~/.licensegraph-gate/`. Two laptops register two instances. They do not share keys or records.
 
-`impact` and the compliance `report` command are not in that client build yet. Use Postman for `POST /api/impact-analyses` and `GET /api/assets/{assetId}/versions/{version}/compliance-report`. Those routes are in the server repository. The December 3 Cloud Run revision does not serve them yet.
+`impact` and the compliance `report` command are not in that client build yet. Use Postman for `POST /api/impact-analyses` and `GET /api/assets/{assetId}/versions/{version}/compliance-report`. Revision `licensegraph-00004-4xv` serves both routes.
 
 ## Optional GCP access
 

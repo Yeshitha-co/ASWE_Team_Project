@@ -10,7 +10,7 @@ This file is the procedure. The URL below was checked with live Cloud Run reques
 
 Verified on December 3, 2026 from Cloud Run, not from localhost. `POST /api/clients` returned 201. A request with no key returned 401 `MISSING_API_KEY`. A wrong key returned 401 `INVALID_API_KEY`. A second registered client received 404 `POLICY_NOT_FOUND` for the first client's `license-A`. After Cloud Run revision `licensegraph-00003-qr4` replaced the process, that policy was still 200 with `commercialUse` false, so the row is in Cloud SQL.
 
-The revision serving on December 3, 2026 was built before Operations 5 and 6 were merged. It serves the T2 API: clients, policies, assets, derivations, and use decisions. Both operations are on `main` at `d2902e6` (pull requests 18 and 19). They are not in that running image until the next redeploy of this service. Redeploy keeps the same URL and the same Cloud SQL database.
+Revision `licensegraph-00004-4xv` was deployed on December 3, 2026 from commit `9290610`. It serves Operations 1 through 6 on the same URL and the same Cloud SQL database. An older policy was still readable after this revision. The previous serving revision was `licensegraph-00003-qr4`.
 
 The same service also answers at `https://licensegraph-783926679675.us-east1.run.app`.
 
@@ -281,7 +281,7 @@ gcloud run deploy licensegraph --source . --region "$REGION"
 
 A later deploy keeps the service account, secrets, and environment variables already on the service. The command to repeat is the same `gcloud run deploy` in section 5. It builds a new revision and sends 100 percent of traffic there. Data stays in Cloud SQL.
 
-The revision serving on December 3, 2026 is `licensegraph-00003-qr4`.
+The revision serving on December 3, 2026 is `licensegraph-00004-4xv`. The previous one is `licensegraph-00003-qr4`.
 
 ## Rollback
 
