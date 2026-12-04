@@ -19,6 +19,8 @@ spring:
     default: test
 
 server:
+  # AI-assisted: Cloud Run sets PORT. Local runs and tests keep 8080 unless they choose a random port.
+  port: ${PORT:8080}
   servlet:
     encoding:
       charset: UTF-8

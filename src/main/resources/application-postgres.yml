@@ -1,5 +1,7 @@
 # PostgreSQL profile: persistent data for the demo and deployment.
 # Credentials come from the environment and are never committed.
+# Local DB_URL is jdbc:postgresql://host:5432/licensegraph.
+# Cloud Run adds the Cloud SQL socket factory query parameters. See docs/deploy.md.
 spring:
   datasource:
     url: ${DB_URL}
