@@ -7,6 +7,8 @@ import java.util.Map;
  */
 public class BadRequestException extends ApiException {
 
+    private static final long serialVersionUID = 1L;
+
     public BadRequestException(ErrorCode code, String message) {
         this(code, message, Map.of());
     }

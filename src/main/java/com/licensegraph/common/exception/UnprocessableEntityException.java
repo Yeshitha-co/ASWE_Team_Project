@@ -5,6 +5,8 @@ package com.licensegraph.common.exception;
  */
 public class UnprocessableEntityException extends ApiException {
 
+    private static final long serialVersionUID = 1L;
+
     public UnprocessableEntityException(ErrorCode code, String message) {
         super(require422(code), message);
     }
