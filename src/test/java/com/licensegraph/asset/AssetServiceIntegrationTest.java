@@ -22,6 +22,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 /**
  * AI-assisted: {@link AssetService} against the real H2 database, with Module A's
  * {@link PolicyLookup} mocked so that every policy version exists (Module B, tasks B3 and B4).
+ *
+ * <p>Internal integration test: integrates {@link AssetService} with the real
+ * {@link AssetRepository} and H2, in place of the mocked repository in {@link AssetServiceTest}.
+ * Only the other module ({@link PolicyLookup}) is a double.
  */
 @DataJpaTest
 @Import(AssetService.class)

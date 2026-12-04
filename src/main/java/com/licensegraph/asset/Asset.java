@@ -28,9 +28,12 @@ import org.hibernate.annotations.Immutable;
 @Table(
         name = "assets",
         uniqueConstraints = @UniqueConstraint(
-                name = "uk_assets_client_asset_version",
+                name = Asset.UNIQUE_VERSION_CONSTRAINT,
                 columnNames = {"client_id", "asset_id", "version"}))
 public class Asset {
+
+    /** Name of the unique constraint on (client_id, asset_id, version); AssetService matches it. */
+    static final String UNIQUE_VERSION_CONSTRAINT = "uk_assets_client_asset_version";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -63,6 +66,7 @@ public class Asset {
 
     /** Required by JPA; not for application code. */
     protected Asset() {
+        // Hibernate fills the fields by reflection.
     }
 
     /**

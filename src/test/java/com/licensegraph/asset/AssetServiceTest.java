@@ -130,8 +130,42 @@ class AssetServiceTest {
                 .thenThrow(new DataIntegrityViolationException("uk_assets_client_asset_version"));
 
         assertThatThrownBy(() -> service.register(CLIENT, datasetA(null)))
-                .isInstanceOfSatisfying(ApiException.class,
-                        ex -> assertThat(ex.code()).isEqualTo(ErrorCode.DUPLICATE_ASSET_VERSION));
+                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                    assertThat(ex.code()).isEqualTo(ErrorCode.DUPLICATE_ASSET_VERSION);
+                    assertThat(ex.getCause()).isInstanceOf(DataIntegrityViolationException.class);
+                });
+    }
+
+    /**
+     * AI-assisted: Regression test for the PMD PreserveStackTrace finding. Before the fix every
+     * integrity failure was reported as 409 DUPLICATE_ASSET_VERSION, even when nothing was stored.
+     */
+    @Test
+    void otherIntegrityFailureIsRethrownNotReportedAsDuplicate() {
+        when(policyLookup.findPolicy(CLIENT, LICENSE_A_V1))
+                .thenReturn(Optional.of(LICENSE_A_V1_VIEW));
+        DataIntegrityViolationException failure = new DataIntegrityViolationException(
+                "could not execute statement", new IllegalStateException("value too long"));
+        when(repository.saveAndFlush(any(Asset.class))).thenThrow(failure);
+
+        assertThatThrownBy(() -> service.register(CLIENT, datasetA(null))).isSameAs(failure);
+    }
+
+    @Test
+    void constraintNameIsFoundInNestedCauseAnyCase() {
+        assertThat(AssetService.violatesUniqueVersion(new DataIntegrityViolationException(
+                "could not execute statement", new IllegalStateException(
+                        "Unique index or primary key violation: \"PUBLIC.UK_ASSETS_CLIENT_ASSET_VERSION"
+                                + "_INDEX_3 ON PUBLIC.ASSETS\"")))).isTrue();
+        assertThat(AssetService.violatesUniqueVersion(
+                new DataIntegrityViolationException(null))).isFalse();
+    }
+
+    @Test
+    void unknownTypeKeepsTheParseErrorAsCause() {
+        assertThatThrownBy(() -> service.register(CLIENT,
+                new RegisterAssetRequest("dataset-A", 1, "spreadsheet", "license-A", 1, null)))
+                .hasCauseInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -179,6 +213,16 @@ class AssetServiceTest {
                         request("dataset-A", 1, "dataset", "license-A", 0, null)),
                 Arguments.of("metadata too long",
                         request("dataset-A", 1, "dataset", "license-A", 1, tooLong)),
+                Arguments.of("NUL character in metadata",
+                        request("dataset-A", 1, "dataset", "license-A", 1, "bad\u0000byte")),
+                Arguments.of("assetId of 256 characters",
+                        request("a".repeat(256), 1, "dataset", "license-A", 1, null)),
+                Arguments.of("policyId with a slash",
+                        request("dataset-A", 1, "dataset", "license/A", 1, null)),
+                Arguments.of("negative policyVersion",
+                        request("dataset-A", 1, "dataset", "license-A", -1, null)),
+                Arguments.of("blank type",
+                        request("dataset-A", 1, "  ", "license-A", 1, null)),
                 Arguments.of("no body", null));
     }
 
@@ -191,6 +235,40 @@ class AssetServiceTest {
                     assertThat(ex.details()).containsKey("field");
                 });
         verifyNoInteractions(repository, policyLookup);
+    }
+
+    static Stream<Arguments> validBoundaryRequests() {
+        return Stream.of(
+                Arguments.of("assetId of 1 character",
+                        request("a", 1, "dataset", "license-A", 1, null)),
+                Arguments.of("assetId of 255 characters",
+                        request("a".repeat(255), 1, "dataset", "license-A", 1, null)),
+                Arguments.of("assetId with '.', '_' and '-'",
+                        request("data.set_A-1", 1, "dataset", "license-A", 1, null)),
+                Arguments.of("largest int version",
+                        request("dataset-A", Integer.MAX_VALUE, "dataset", "license-A", 1, null)),
+                Arguments.of("type model", request("dataset-A", 1, "model", "license-A", 1, null)),
+                Arguments.of("type code", request("dataset-A", 1, "code", "license-A", 1, null)),
+                Arguments.of("type in upper case",
+                        request("dataset-A", 1, "DATASET", "license-A", 1, null)),
+                Arguments.of("empty metadata",
+                        request("dataset-A", 1, "dataset", "license-A", 1, "")));
+    }
+
+    /**
+     * AI-assisted: Valid partitions at their boundaries (see docs/testing/partitions-asset.md).
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("validBoundaryRequests")
+    void validBoundaryRequestIsRegistered(String description, RegisterAssetRequest request) {
+        when(policyLookup.findPolicy(CLIENT, LICENSE_A_V1))
+                .thenReturn(Optional.of(LICENSE_A_V1_VIEW));
+        when(repository.saveAndFlush(any(Asset.class))).thenAnswer(call -> call.getArgument(0));
+
+        AssetResponse response = service.register(CLIENT, request);
+
+        assertThat(response.assetId()).isEqualTo(request.assetId());
+        assertThat(response.version()).isEqualTo(request.version());
     }
 
     @Test
