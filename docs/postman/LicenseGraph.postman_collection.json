@@ -1,0 +1,118 @@
+{
+  "info": {
+    "name": "LicenseGraph",
+    "description": "Mentor and client calls for the public LicenseGraph service. Set serviceUrl to the Cloud Run URL. Register client stores apiKey for the later requests. No secrets are saved in this file.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "serviceUrl", "value": "https://licensegraph-3ap32tan3a-ue.a.run.app"},
+    {"key": "apiKey", "value": ""},
+    {"key": "otherApiKey", "value": ""}
+  ],
+  "item": [
+    {
+      "name": "Register client",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('apiKey', body.apiKey);",
+              "pm.test('registered', function () { pm.response.to.have.status(201); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{serviceUrl}}/api/clients"
+      }
+    },
+    {
+      "name": "Register second client",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('otherApiKey', body.apiKey);",
+              "pm.test('registered', function () { pm.response.to.have.status(201); });"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{serviceUrl}}/api/clients"
+      }
+    },
+    {
+      "name": "Create license-A",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"},
+          {"key": "X-API-Key", "value": "{{apiKey}}"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"policyId\":\"license-A\",\"version\":1,\"commercialUse\":false,\"redistribution\":true,\"derivatives\":false,\"aiTraining\":true,\"attributionRequired\":true,\"shareAlike\":false}"
+        },
+        "url": "{{serviceUrl}}/api/policies"
+      }
+    },
+    {
+      "name": "Read license-A",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "X-API-Key", "value": "{{apiKey}}"}],
+        "url": "{{serviceUrl}}/api/policies/license-A/versions/1"
+      }
+    },
+    {
+      "name": "Second client cannot read license-A",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "X-API-Key", "value": "{{otherApiKey}}"}],
+        "url": "{{serviceUrl}}/api/policies/license-A/versions/1"
+      }
+    },
+    {
+      "name": "Missing key is 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{serviceUrl}}/api/policies/license-A/versions/1"
+      }
+    },
+    {
+      "name": "Impact analysis",
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"},
+          {"key": "X-API-Key", "value": "{{apiKey}}"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"targetType\":\"policy\",\"targetId\":\"license-A\",\"previousVersion\":1,\"currentVersion\":2,\"changeType\":\"policy-replaced\"}"
+        },
+        "url": "{{serviceUrl}}/api/impact-analyses"
+      }
+    },
+    {
+      "name": "Compliance report",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "X-API-Key", "value": "{{apiKey}}"}],
+        "url": "{{serviceUrl}}/api/assets/model-C/versions/1/compliance-report?includeHistory=true"
+      }
+    }
+  ]
+}
