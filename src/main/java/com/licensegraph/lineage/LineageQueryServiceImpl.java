@@ -1,6 +1,7 @@
 package com.licensegraph.lineage;
 
 import com.licensegraph.asset.AssetLookup;
+import com.licensegraph.asset.PolicyConflict;
 import com.licensegraph.common.AssetRef;
 import com.licensegraph.common.LineageEdge;
 import com.licensegraph.common.LineageGraph;
@@ -46,6 +47,18 @@ public class LineageQueryServiceImpl implements LineageQueryService {
     public LineageGraph findDescendants(String clientId, AssetRef source) {
         requireAsset(clientId, source);
         return walk(clientId, source, false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PolicyConflict> findConflicts(String clientId, Set<AssetRef> assets) {
+        Set<PolicyConflict> found = new LinkedHashSet<>();
+        for (AssetRef asset : assets) {
+            for (DerivationEdge edge : neighbours(clientId, asset, true)) {
+                found.addAll(edge.getConflicts());
+            }
+        }
+        return new ArrayList<>(found);
     }
 
     /**

@@ -91,6 +91,7 @@ class SharedContractsTest {
         assertThat(ErrorCode.ASSET_NOT_FOUND.status()).isEqualTo(404);
         assertThat(ErrorCode.POLICY_NOT_FOUND.status()).isEqualTo(404);
         assertThat(ErrorCode.DECISION_NOT_FOUND.status()).isEqualTo(404);
+        assertThat(ErrorCode.IMPACT_NOT_FOUND.status()).isEqualTo(404);
         assertThat(ErrorCode.DUPLICATE_POLICY_VERSION.status()).isEqualTo(409);
         assertThat(ErrorCode.DUPLICATE_ASSET_VERSION.status()).isEqualTo(409);
         assertThat(ErrorCode.DUPLICATE_EDGE.status()).isEqualTo(409);
