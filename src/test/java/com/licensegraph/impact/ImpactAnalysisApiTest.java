@@ -31,6 +31,7 @@ class ImpactAnalysisApiTest extends ApiTestBase {
     void registerRunningExample() {
         registerPolicy("license-A", 1, false);
         registerPolicy("license-A", 2, true);
+        registerPolicy("license-A", 3, false);
         registerPolicy("license-B", 1, true);
         registerPolicy("license-C", 1, true);
         registerAsset("dataset-A", "dataset", "license-A");
@@ -88,6 +89,33 @@ class ImpactAnalysisApiTest extends ApiTestBase {
                 .then()
                 .statusCode(200)
                 .body("result.decision", equalTo("DENY"));
+    }
+
+    @Test
+    void policyReplacedTurnsStoredDenyIntoAllow() {
+        postImpact("""
+                { "targetType": "policy", "targetId": "license-A", "previousVersion": 1,
+                  "currentVersion": 2, "changeType": "policy-replaced" }
+                """)
+                .statusCode(201)
+                .body("affectedCount", equalTo(3))
+                .body("affectedAssets[2].path.assetId",
+                        contains("model-C", "model-B", "dataset-A"))
+                .body("changedDecisions", hasSize(1))
+                .body("changedDecisions[0].decisionId", equalTo(denyDecisionId))
+                .body("changedDecisions[0].oldResult", equalTo("deny"))
+                .body("changedDecisions[0].newResult", equalTo("allow"));
+    }
+
+    @Test
+    void policyReplacedWithSameRulesChangesNoDecision() {
+        postImpact("""
+                { "targetType": "policy", "targetId": "license-A", "previousVersion": 1,
+                  "currentVersion": 3, "changeType": "policy-replaced" }
+                """)
+                .statusCode(201)
+                .body("affectedCount", equalTo(3))
+                .body("changedDecisions", hasSize(0));
     }
 
     @Test
