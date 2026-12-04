@@ -18,10 +18,16 @@ import static org.mockito.Mockito.when;
 
 import com.licensegraph.asset.AssetLookup;
 import com.licensegraph.asset.AssetView;
+import com.licensegraph.asset.PolicyConflict;
 import com.licensegraph.common.AssetRef;
 import com.licensegraph.common.LineageGraph;
+import com.licensegraph.common.PolicyRef;
+import com.licensegraph.common.RelationType;
 import com.licensegraph.common.exception.NotFoundException;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -100,5 +106,57 @@ class LineageQueryServiceImplTest {
 
         assertThatThrownBy(() -> service.findAncestors(CLIENT, missing))
                 .isInstanceOf(NotFoundException.class);
+    }
+
+
+    // findConflicts (T4, used by Module D's compliance report)
+
+    @Test
+    void findConflictsReadsOnlyEdgesIntoTheGivenAssets() {
+        PolicyConflict fromDataset = conflict(DATASET_A, "license-A", "derivatives");
+        PolicyConflict fromModelB = conflict(MODEL_B, "license-B", "commercialUse");
+        storeEdge(CLIENT, DATASET_A, MODEL_B, fromDataset);
+        storeEdge(CLIENT, MODEL_B, MODEL_C, fromModelB);
+
+        assertThat(service.findConflicts(CLIENT, Set.of(MODEL_B)))
+                .containsExactly(fromDataset);
+        assertThat(service.findConflicts(CLIENT, Set.of(MODEL_B, MODEL_C)))
+                .containsExactlyInAnyOrder(fromDataset, fromModelB);
+    }
+
+    @Test
+    void findConflictsListsASharedConflictOnce() {
+        PolicyConflict fromBase = conflict(BASE, "license-A", "derivatives");
+        storeEdge(CLIENT, BASE, LEFT, fromBase);
+        storeEdge(CLIENT, BASE, RIGHT, fromBase);
+
+        assertThat(service.findConflicts(CLIENT, Set.of(LEFT, RIGHT)))
+                .containsExactly(fromBase);
+    }
+
+    @Test
+    void findConflictsIgnoresAnotherClientsEdges() {
+        storeEdge(CLIENT, DATASET_A, MODEL_B, conflict(DATASET_A, "license-A", "derivatives"));
+
+        assertThat(service.findConflicts(OTHER_CLIENT, Set.of(MODEL_B))).isEmpty();
+    }
+
+    @Test
+    void findConflictsIsEmptyForAssetsWithoutIncomingEdges() {
+        storeEdge(CLIENT, DATASET_A, MODEL_B, conflict(DATASET_A, "license-A", "derivatives"));
+
+        assertThat(service.findConflicts(CLIENT, Set.of(DATASET_A))).isEmpty();
+    }
+
+    private static PolicyConflict conflict(AssetRef source, String policyId, String field) {
+        return new PolicyConflict(source, new PolicyRef(policyId, 1), field);
+    }
+
+    private void storeEdge(String clientId, AssetRef input, AssetRef output,
+                           PolicyConflict... conflicts) {
+        DerivationEdge edge = new DerivationEdge(
+                clientId, input, output, RelationType.DERIVED_FROM, Instant.now());
+        edge.recordConflicts(List.of(conflicts));
+        repository.save(edge);
     }
 }
