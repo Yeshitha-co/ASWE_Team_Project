@@ -34,6 +34,7 @@ public class EdgeConflict {
      * Required by JPA.
      */
     protected EdgeConflict() {
+        // Hibernate fills the fields by reflection.
     }
 
     private EdgeConflict(AssetRef source, PolicyRef policy, String field) {

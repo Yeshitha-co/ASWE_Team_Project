@@ -185,12 +185,14 @@ public class UseDecisionController {
         try {
             return IntendedUse.fromJson(value);
         } catch (IllegalArgumentException ex) {
-            throw new BadRequestException(
+            BadRequestException invalid = new BadRequestException(
                     ErrorCode.INVALID_INTENDED_USE,
                     "Unknown intended use: " + value
                             + " (expected commercial, redistribution, derivative, ai-training"
                             + " or internal)",
                     Map.of("field", "intendedUse"));
+            invalid.initCause(ex);
+            throw invalid;
         }
     }
 

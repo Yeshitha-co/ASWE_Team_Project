@@ -14,9 +14,11 @@ import com.licensegraph.policy.PolicyLookup;
 import com.licensegraph.policy.PolicyRules;
 import com.licensegraph.policy.PolicyView;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -168,16 +170,18 @@ public class ComplianceReportServiceImpl implements ComplianceReportService {
             selectedDecisions = orderedDecisions;
         } else {
             // Return only the newest decision for each intended use.
-            Map<IntendedUse, UseDecisionRecord> latest =
-                    new HashMap<>();
+            Map<IntendedUse, UseDecisionRecord> latest = new HashMap<>();
 
             for (UseDecisionRecord record : orderedDecisions) {
                 latest.putIfAbsent(record.result().use(), record);
             }
 
+            // Records compare by value. The newest row is the instance putIfAbsent kept.
+            Set<UseDecisionRecord> newest =
+                    Collections.newSetFromMap(new IdentityHashMap<>());
+            newest.addAll(latest.values());
             selectedDecisions = orderedDecisions.stream()
-                    .filter(record ->
-                            latest.get(record.result().use()) == record)
+                    .filter(newest::contains)
                     .toList();
         }
 

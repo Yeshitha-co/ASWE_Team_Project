@@ -87,7 +87,9 @@ public class AssetService {
         } catch (DataIntegrityViolationException ex) {
             // Two identical requests at the same moment: both passed the exists check, and the
             // unique constraint on (client_id, asset_id, version) rejected the second insert.
-            throw ConflictException.duplicateAssetVersion(ref.toString());
+            ConflictException conflict = ConflictException.duplicateAssetVersion(ref.toString());
+            conflict.initCause(ex);
+            throw conflict;
         }
     }
 
@@ -133,10 +135,12 @@ public class AssetService {
         try {
             return AssetType.fromJson(value);
         } catch (IllegalArgumentException ex) {
-            throw new BadRequestException(ErrorCode.INVALID_ASSET_TYPE,
+            BadRequestException invalid = new BadRequestException(ErrorCode.INVALID_ASSET_TYPE,
                     "Unknown asset type: " + value
                             + " (expected dataset, model, code or derived-dataset)",
                     Map.of("field", "type"));
+            invalid.initCause(ex);
+            throw invalid;
         }
     }
 

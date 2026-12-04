@@ -101,7 +101,8 @@ public class ImpactAnalysisServiceImpl implements ImpactAnalysisService {
 
         PolicyRef previous = new PolicyRef(request.targetId(), request.previousVersion());
         if (policies.findPolicy(clientId, previous).isEmpty()) {
-            throw new NotFoundException(ErrorCode.POLICY_NOT_FOUND, "Policy not found: " + previous);
+            throw new NotFoundException(
+                    ErrorCode.POLICY_NOT_FOUND, "Policy not found: " + previous);
         }
         PolicyRef current = new PolicyRef(request.targetId(), request.currentVersion());
         if (policies.findPolicy(clientId, current).isEmpty()) {
@@ -175,7 +176,7 @@ public class ImpactAnalysisServiceImpl implements ImpactAnalysisService {
         for (AffectedAsset item : affected) {
             for (UseDecisionRecord stored : decisions.findByTarget(clientId, item.asset())) {
                 UseDecisionResult old = stored.result();
-                ImpactOutcome outcome = outcomeAfterChange(clientId, request, old);
+                ImpactOutcome outcome = outcomeAfterChange(request, old);
                 if (outcome != toOutcome(old.decision())) {
                     changed.add(new ChangedDecision(stored.decisionId(), old.target(),
                             old.use(), old.decision(), outcome));
@@ -186,8 +187,7 @@ public class ImpactAnalysisServiceImpl implements ImpactAnalysisService {
     }
 
     /** What a stored decision would be after the change. */
-    private ImpactOutcome outcomeAfterChange(String clientId, ImpactRequest request,
-                                             UseDecisionResult old) {
+    private ImpactOutcome outcomeAfterChange(ImpactRequest request, UseDecisionResult old) {
         if (request.changeType() == ChangeType.ASSET_WITHDRAWN) {
             return ImpactOutcome.NO_LONGER_VALID;
         }

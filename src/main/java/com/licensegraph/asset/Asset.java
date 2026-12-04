@@ -63,6 +63,7 @@ public class Asset {
 
     /** Required by JPA; not for application code. */
     protected Asset() {
+        // Hibernate fills the fields by reflection.
     }
 
     /**

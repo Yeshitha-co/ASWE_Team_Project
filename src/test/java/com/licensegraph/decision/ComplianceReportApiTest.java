@@ -194,7 +194,7 @@ class ComplianceReportApiTest extends ApiTestBase {
 
     /** Generating a report must not append audit records. */
     @Test
-    void generatingAReportDoesNotSaveDecisions() {
+    void generatingReportDoesNotSaveDecisions() {
         asCaller().when().get(REPORT).then().statusCode(200);
         asCaller().when().get(REPORT).then().statusCode(200);
 
