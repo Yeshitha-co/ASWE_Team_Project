@@ -43,7 +43,7 @@ def run_step(title, args, expected_exit=0, expected_decision=None):
 
     if expected_decision is not None:
         decisions = re.findall(
-            r"(?m)^Decision:\s*(GO|NO-GO)\s*$",
+            r"(?m)^Decision:\s*(ALLOW|DENY)\s*$",
             result.stdout,
         )
 
@@ -130,17 +130,17 @@ def main():
         ["load", "--instance", instance, str(MANIFEST)],
     )
 
-    # 3. Verify commercial use of Model-B is explicitly GO.
+    # 3. Verify internal use of Model-B is explicitly GO.
     run_step(
-        "3. GO scenario: commercial use of Model-B",
+        "3. GO scenario: internal use of Model-B",
         [
             "gate",
             "--instance", instance,
             "--asset", "Load-Model-B:1",
-            "--use", "commercial",
+            "--use", "internal",
         ],
         expected_exit=0,
-        expected_decision="GO",
+        expected_decision="ALLOW",
     )
 
     # 4. Verify redistribution of Model-C is explicitly NO-GO.
@@ -154,7 +154,7 @@ def main():
             "--use", "redistribution",
         ],
         expected_exit=0,
-        expected_decision="NO-GO",
+        expected_decision="DENY",
     )
 
     # 5. Verify that the compliance report returns valid JSON.
