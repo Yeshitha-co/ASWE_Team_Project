@@ -125,7 +125,7 @@ class LineageQueryServiceImplTest {
     }
 
     @Test
-    void findConflictsListsASharedConflictOnce() {
+    void findConflictsListsSharedConflictOnce() {
         PolicyConflict fromBase = conflict(BASE, "license-A", "derivatives");
         storeEdge(CLIENT, BASE, LEFT, fromBase);
         storeEdge(CLIENT, BASE, RIGHT, fromBase);

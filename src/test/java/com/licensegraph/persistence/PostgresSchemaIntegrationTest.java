@@ -185,7 +185,7 @@ class PostgresSchemaIntegrationTest {
     }
 
     @Test
-    void edgeConflictMustBelongToAStoredEdge() {
+    void edgeConflictMustBelongToStoredEdge() {
         assertThatThrownBy(() -> jdbc.update("insert into derivation_edge_conflict (edge_id,"
                 + " source_asset_id, source_version, policy_id, policy_version, conflict_field)"
                 + " values (-1, 'dataset-A', 1, 'license-A', 1, 'derivatives')"))
@@ -205,7 +205,8 @@ class PostgresSchemaIntegrationTest {
 
     @Test
     void apiKeyHashBelongsToOneClientOnly() {
-        String insert = "insert into api_clients (client_id, key_hash, created_at) values (?, ?, ?)";
+        String insert = "insert into api_clients (client_id, key_hash, created_at) "
+                + "values (?, ?, ?)";
         String hash = "%064d".formatted(Math.abs(client.hashCode()));
         jdbc.update(insert, UUID.randomUUID().toString(), hash, NOW);
 

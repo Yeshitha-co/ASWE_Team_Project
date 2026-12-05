@@ -7,6 +7,8 @@ package com.licensegraph.common.exception;
  */
 public class NotFoundException extends ApiException {
 
+    private static final long serialVersionUID = 1L;
+
     public NotFoundException(ErrorCode code, String message) {
         super(require404(code), message);
     }

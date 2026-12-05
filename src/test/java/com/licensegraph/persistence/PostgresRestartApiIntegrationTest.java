@@ -39,7 +39,7 @@ class PostgresRestartApiIntegrationTest {
     private final String modelB = "model-B-" + suffix;
 
     @Test
-    void everyModulesDataSurvivesARestart() {
+    void everyModulesDataSurvivesRestart() {
         String apiKey;
         String otherKey;
         String decisionId;

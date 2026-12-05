@@ -79,6 +79,7 @@ public class DerivationEdge {
      * Required by JPA.
      */
     protected DerivationEdge() {
+        // Hibernate fills the fields by reflection.
     }
 
     /**

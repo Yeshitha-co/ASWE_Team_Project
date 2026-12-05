@@ -1,0 +1,89 @@
+# AI-assisted: Module E tasks E13 and E14.
+# mvn verify fails under 80% branch coverage, on PMD violations, and on Checkstyle warnings.
+# PostgreSQL integration tests run only when DB_URL is set, so this job sets it and
+# fails if AssetPersistenceRestartTest was skipped.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: licensegraph
+          POSTGRES_USER: licensegraph
+          # Runner-local password for the service container. Not a cloud credential.
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U licensegraph -d licensegraph"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_URL: jdbc:postgresql://127.0.0.1:5432/licensegraph
+      DB_USER: licensegraph
+      DB_PASSWORD: ci-only-not-a-secret
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Require PMD and coverage gates
+        run: |
+          grep -q maven-pmd-plugin pom.xml
+          grep -q '<minimum>0.80</minimum>' pom.xml
+          grep -q '<failOnViolation>true</failOnViolation>' pom.xml
+
+      - name: Maven verify
+        id: verify
+        run: mvn -B verify
+
+      - name: Require the PostgreSQL integration test
+        if: always()
+        run: |
+          python3 - << 'PY'
+          import xml.etree.ElementTree as ET
+          path = "target/surefire-reports/TEST-com.licensegraph.asset.AssetPersistenceRestartTest.xml"
+          root = ET.parse(path).getroot()
+          tests = int(root.attrib.get("tests", "0"))
+          skipped = int(root.attrib.get("skipped", "0"))
+          if tests < 1 or skipped > 0:
+              raise SystemExit(
+                  f"AssetPersistenceRestartTest did not run: tests={tests} skipped={skipped}")
+          print(f"AssetPersistenceRestartTest ran: tests={tests} skipped={skipped}")
+          PY
+
+      - name: HTML reports
+        if: always()
+        run: mvn -B jacoco:report checkstyle:checkstyle pmd:pmd
+
+      - name: Upload test and analysis reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: licensegraph-ci-reports
+          if-no-files-found: warn
+          path: |
+            target/surefire-reports/**
+            target/site/jacoco/**
+            target/checkstyle-result.xml
+            target/reports/checkstyle.html
+            target/pmd.xml
+            target/site/pmd.html

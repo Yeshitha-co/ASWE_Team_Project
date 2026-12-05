@@ -72,7 +72,9 @@ mvn clean test
 mvn spring-boot:run
 ```
 
-`mvn clean test` compiles the project and runs the unit tests. `mvn spring-boot:run` starts the application. Spring Boot’s default port is 8080.
+`mvn clean test` compiles the project and runs the unit tests. `mvn spring-boot:run` starts the application. Spring Boot’s default port is 8080. Cloud Run sets `PORT`; `application.yml` binds `server.port` to that value and keeps 8080 when `PORT` is unset.
+
+The container build is the `Dockerfile` at the repository root: a JDK 17 Maven stage and a JRE 17 runtime. It starts the `postgres` profile and reads `DB_URL`, `DB_USER`, and `DB_PASSWORD` from the environment. Deployment steps and the public URL live in [`docs/deploy.md`](docs/deploy.md). The public URL is not filled in until a Cloud Run request has been checked. A local container is not that URL.
 
 ## Tests and coverage
 
@@ -81,7 +83,7 @@ mvn test      # unit and API tests on in-memory H2
 mvn verify    # tests, then the JaCoCo coverage report and the coverage check
 ```
 
-`mvn verify` writes the coverage report to `target/site/jacoco/index.html` and fails the build if branch coverage across the project is below 55%. The report for the tagged release is committed with that release.
+`mvn verify` writes the coverage report to `target/site/jacoco/index.html` and fails the build if branch coverage across the project is below 80%. It also fails on a PMD violation or a Checkstyle warning. The report for the tagged release is committed with that release.
 
 API tests use REST Assured on top of Module E's `ApiTestBase`, which starts the application on a random port and registers a client with its own API key; for example, `AssetApiTest` and `DerivationApiTest` cover the asset and lineage endpoints and every error code over HTTP.
 
@@ -95,7 +97,7 @@ These external integration tests run against a real PostgreSQL database. Each cl
 | `persistence/PostgresRestartApiIntegrationTest` | A client, policy, assets, an edge with a conflict, and a decision are written through the API. The service restarts, and everything is read back with the same API key, with clients still kept apart. |
 | `asset/AssetPersistenceRestartTest` | An asset survives a restart. The real PostgreSQL duplicate error maps to 409, and other errors do not. |
 
-They run only when `DB_URL` is set: in CI, against the PostgreSQL service container. Locally, start PostgreSQL as described in [Run with PostgreSQL](#run-with-postgresql), set `DB_URL`, `DB_USER` and `DB_PASSWORD`, then run:
+They run only when `DB_URL` is set. GitHub Actions sets `DB_URL` to its PostgreSQL service container and fails the job if `AssetPersistenceRestartTest` is skipped. Locally, start PostgreSQL as described in [Run with PostgreSQL](#run-with-postgresql), set `DB_URL`, `DB_USER` and `DB_PASSWORD`, then run:
 
 ```bash
 mvn test -Dtest='Postgres*Test,AssetPersistenceRestartTest'
@@ -107,7 +109,7 @@ Equivalence partitions, boundary values and the test that covers each are docume
 
 ## Style checks
 
-Checkstyle runs through the Maven Checkstyle Plugin 3.6.0 with the ruleset in `config/checkstyle/checkstyle.xml`: Google Java Style, adapted to this project's 4-space indentation, with a 100-character line limit. It checks production and test code. Violations are reported as warnings and do not fail the build.
+Checkstyle runs through the Maven Checkstyle Plugin 3.6.0 with the ruleset in `config/checkstyle/checkstyle.xml`: Google Java Style, adapted to this project's 4-space indentation, with a 100-character line limit. It checks production and test code. The rules are warnings in the ruleset, and `mvn verify` fails when any warning is reported. PMD 3.26.0 uses `config/pmd/ruleset.xml` (quickstart plus errorprone) and also fails `mvn verify`. Disabled PMD rules and their reasons are recorded with Module B's static-analysis reports.
 
 ```bash
 mvn checkstyle:check        # print violations to the console
@@ -238,7 +240,7 @@ Done:
 - B6: shared persistence setup: JPA, an in-memory H2 `test` profile (the default), a PostgreSQL `postgres` profile, and an optional Docker Compose file for local PostgreSQL (see [Database](#database)).
 - B1 through B5: asset entity and client-scoped repository, `POST /api/assets` and `GET /api/assets/{assetId}/versions/{version}` with validation (`VALIDATION_ERROR`, `INVALID_ASSET_TYPE`, `DUPLICATE_ASSET_VERSION`, `UNKNOWN_POLICY_REFERENCE`, `ASSET_NOT_FOUND`), and the `AssetLookup` implementation, with unit tests.
 - B7: `DerivationConflictChecker`, which reports upstream `derivatives` and `aiTraining` conflicts for new derivations, with unit tests.
-- B8: JaCoCo coverage report and 55% branch-coverage check (see [Tests and coverage](#tests-and-coverage)).
+- B8: JaCoCo coverage report. The branch-coverage gate is 80% (see [Tests and coverage](#tests-and-coverage)).
 - B10: REST Assured API tests for the asset endpoints (`AssetApiTest`): a success case, every error code, cross-client 404, and upstream conflicts reported through `POST /api/derivations`.
 - B9: README assembled from every module's section, with the third-party code list.
 - Schema documented in [`docs/schema.sql`](docs/schema.sql).
@@ -270,6 +272,22 @@ curl -i -X POST http://localhost:8080/api/clients
 ```
 
 The database stores `clientId` and the SHA-256 hex digest of `apiKey`. A later request cannot read the raw key back. Send the key on later calls as `X-API-Key`. A request to any other path without that header returns `401` with `code` `MISSING_API_KEY`. A wrong key returns `401` with `code` `INVALID_API_KEY`. A `clientId` field in the registration body is ignored.
+
+## Multiple client instances
+
+The service tells instances apart by API key. Each call to `POST /api/clients` creates one client and one raw key. The key is returned once. Later requests are scoped to the `clientId` stored with that key's hash. Two laptops, or two `--instance` names in the client program, each register and then send their own `X-API-Key`. They do not share rows.
+
+A read or write that names another client's policy, asset, derivation, or decision returns the same 404 that an unknown id returns (`POLICY_NOT_FOUND`, `ASSET_NOT_FOUND`, or `DECISION_NOT_FOUND`). It does not return 403, and it does not return the other client's body. Operation 5 uses `IMPACT_NOT_FOUND` the same way. Operation 6 uses `ASSET_NOT_FOUND` for another client's asset. Both routes are in this tree. The filter requires a key on both paths.
+
+API tests register the second client through `ApiTestBase.registerAnotherClient()` and send that key with `asClient(rawKey)`.
+
+## Cloud service and CI
+
+[`docs/deploy.md`](docs/deploy.md) is the Cloud Run and Cloud SQL procedure. **Public service URL:** https://licensegraph-3ap32tan3a-ue.a.run.app
+
+That URL is Cloud Run in project `licensegraph-aswe-2026`, region `us-east1`. Revision `licensegraph-00004-4xv` was built from commit `9290610` and serves Operations 1 through 6. Register with `POST /api/clients`, then send the returned key as `X-API-Key`. Two registrations get two keys. A client cannot read another client's records. The database is Cloud SQL PostgreSQL, so a new Cloud Run revision keeps the data. A policy stored before this revision was still readable after it.
+
+[`docs/mentor-drive.md`](docs/mentor-drive.md) is the mentor path: the URL, `POST /api/clients`, and the [Postman collection](docs/postman/LicenseGraph.postman_collection.json). [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pull requests and on pushes to `main`. It uses JDK 17, runs `mvn verify` (Checkstyle, PMD, tests, and the 80% JaCoCo gate), and starts PostgreSQL 17 with `DB_URL` set. The job fails if `AssetPersistenceRestartTest` did not run. Release steps are in [`docs/release.md`](docs/release.md). Partition notes for this module are in [`docs/testing/partitions-module-e.md`](docs/testing/partitions-module-e.md). Cloud Run uses the Cloud SQL Java Connector. A local `DB_URL` stays a normal PostgreSQL JDBC URL and does not set `socketFactory`.
 
 ## API routes
 
@@ -875,5 +893,7 @@ LicenseGraph does not copy any third-party source code into the repository. It u
 | Spring Security 6.4.5 | API-key authentication filter | Apache 2.0 |
 | REST Assured 5.5.1 | API tests over HTTP | Apache 2.0 |
 | Checkstyle 9.3 (Maven Checkstyle Plugin 3.6.0) | Style checks | LGPL 2.1 |
+| PMD 7 via Maven PMD Plugin 3.26.0 | Static analysis | BSD-style / Apache 2.0 |
+| Cloud SQL JDBC Socket Factory 1.31.0 | JDBC connections from Cloud Run to Cloud SQL | Apache 2.0 |
 
 Code written with AI assistance is marked with an `AI-assisted:` comment in the source files, as described in [`AI_Documentation.md`](AI_Documentation.md).

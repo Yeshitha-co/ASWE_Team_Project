@@ -105,6 +105,13 @@ class ImpactAnalysisApiTest extends ApiTestBase {
                 .body("changedDecisions[0].decisionId", equalTo(denyDecisionId))
                 .body("changedDecisions[0].oldResult", equalTo("deny"))
                 .body("changedDecisions[0].newResult", equalTo("allow"));
+
+        asCaller()
+                .when()
+                .get("/api/use-decisions/" + denyDecisionId)
+                .then()
+                .statusCode(200)
+                .body("result.decision", equalTo("DENY"));
     }
 
     @Test

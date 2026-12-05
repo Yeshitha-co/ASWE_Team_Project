@@ -49,7 +49,16 @@ public abstract class ApiTestBase {
      * A request that sends the registered client's API key.
      */
     protected RequestSpecification asCaller() {
-        return given().header(ApiKeyFilter.HEADER, apiKey);
+        return asClient(apiKey);
+    }
+
+    /**
+     * A request that sends one raw API key. Use this for a second registered client.
+     *
+     * @param rawKey key returned by {@code POST /api/clients}; never a hash
+     */
+    protected RequestSpecification asClient(String rawKey) {
+        return given().header(ApiKeyFilter.HEADER, rawKey);
     }
 
     /**
