@@ -2,19 +2,20 @@
 
 ## Overview
 
-The LicenseGraph Gate Client is a standalone Java command-line application for interacting with the LicenseGraph service. It supports client registration, loading policies and assets from a JSON manifest, requesting usage decisions, and retrieving usage-decision history.
+The LicenseGraph Gate Client is a standalone Java command-line application for interacting with the LicenseGraph service. It supports client registration, loading policies and assets from a JSON manifest, requesting usage decisions, retrieving compliance reports, and analyzing the impact of policy replacements and asset withdrawals.
 
 The client is implemented in Java 17 and uses Maven for building and testing.
 
 ### Supported commands
+
 
 | Command | Purpose |
 |---|---|
 | `register` | Register a client instance and save its credentials locally. |
 | `load` | Submit policies, assets, and derivation relationships from a JSON manifest. |
 | `gate` | Request a usage decision for an asset and intended use. |
-| `report` | Retrieve usage-decision history for an asset. |
-| `impact` | Not yet implemented because the backend API is unavailable. |
+| `report` | Retrieve a compliance report for an asset version, optionally including decision history. |
+| `impact` | Analyze the impact of a policy replacement or asset withdrawal. |
 
 ## Requirements
 
@@ -26,27 +27,26 @@ The client is implemented in Java 17 and uses Maven for building and testing.
 
 ## Project structure
 
-```text
 client/
-├── demo/
-│   └── manifest.json
-├── src/
-│   ├── main/
-│   │   └── java/
-│   │       └── edu/columbia/licensegraph/client/
-│   │           ├── ApiClient.java
-│   │           ├── ApiClientException.java
-│   │           ├── ApiKeyStore.java
-│   │           ├── ClientRegistrationResponse.java
-│   │           ├── CommandLineParser.java
-│   │           ├── GateClient.java
-│   │           └── ManifestLoader.java
-│   └── test/
-│       └── java/
-│           └── edu/columbia/licensegraph/client/
-├── pom.xml
-└── README.md
-```
+|-- demo/
+|   `-- manifest.json
+|-- src/
+|   |-- main/
+|   |   `-- java/
+|   |       `-- edu/columbia/licensegraph/client/
+|   |           |-- ApiClient.java
+|   |           |-- ApiClientException.java
+|   |           |-- ApiKeyStore.java
+|   |           |-- ClientRegistrationResponse.java
+|   |           |-- CommandLineParser.java
+|   |           |-- GateClient.java
+|   |           `-- ManifestLoader.java
+|   `-- test/
+|       `-- java/
+|           `-- edu/columbia/licensegraph/client/
+|-- pom.xml
+`-- README.md
+
 
 ## Build and test
 
@@ -98,7 +98,7 @@ The client sends a registration request to `/api/clients`. On successful registr
 
 For authenticated requests, the client sends the saved API key in the `X-API-Key` HTTP header.
 
-Registration does not require an existing API key. Subsequent operations, including loading records, requesting usage decisions, and retrieving decision history, use the credentials saved for the selected client instance.
+Registration does not require an existing API key. Subsequent operations, including loading records, requesting usage decisions, retrieving compliance reports, and running impact analyses, use the credentials saved for the selected client instance.
 
 ## Client instances
 
@@ -186,14 +186,15 @@ The client sends a request to `/api/use-decisions`. It displays the returned dec
 
 The decision depends on the backend's policy-evaluation logic and the records loaded into the service.
 
-## Retrieving decision history
 
-Use `report` to retrieve usage-decision history for an asset version.
+## Compliance reports
+
+Use `report` to retrieve a compliance report for an asset version.
 
 Syntax:
 
 ```text
-report --instance <name> --asset <assetId:version>
+report --instance <name> --asset <assetId:version> [--include-history true|false]
 ```
 
 Example:
@@ -202,19 +203,66 @@ Example:
 java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar report --instance demo-client --asset Load-Model-C:1
 ```
 
-The client queries `/api/use-decisions` with the asset ID and version. It displays the returned history, including timestamps, intended uses, decisions, evaluated policies, and obligations when available.
+To include decision history in the report:
 
-If the service returns an empty history, the client reports that no decisions were recorded.
+```powershell
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar report --instance demo-client --asset Load-Model-C:1 --include-history true
+```
+
+The `--include-history` option is optional and defaults to `false`. Only `true` and `false` are accepted.
+
+The client sends a GET request to:
+
+```text
+/api/assets/{assetId}/versions/{version}/compliance-report
+```
+
+The request includes the `includeHistory` query parameter. The client displays the compliance report as formatted JSON. Depending on the service response, the report can contain the target asset, related assets, derivation relationships, effective usage restrictions, attributions, policy conflicts, and decision history.
+
+
 
 ## Impact analysis
 
-The command syntax shown by the client is:
+Use `impact` to analyze the effects of a policy replacement or asset withdrawal.
+
+### Policy replacement
+
+Syntax:
 
 ```text
-impact --instance <name> --policy <id:version>
+impact --instance <name> --policy <policyId:previousVersion> --current-version <newVersion>
 ```
 
-Impact analysis is not yet implemented. The client reports that the backend API is not implemented and exits with a nonzero status.
+Example:
+
+```powershell
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar impact --instance demo-client --policy load-license-C:1 --current-version 2
+```
+
+The previous and current versions must be positive and different. The policy versions must also exist in the backend.
+
+The client submits a POST request to `/api/impact-analyses` with `targetType` set to `policy` and `changeType` set to `policy-replaced`.
+
+### Asset withdrawal
+
+Syntax:
+
+```text
+impact --instance <name> --asset <assetId:version>
+```
+
+Example:
+
+```powershell
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar impact --instance demo-client --asset Load-Model-C:1
+```
+
+The client submits a POST request to `/api/impact-analyses` with `targetType` set to `asset` and `changeType` set to `asset-withdrawn`.
+
+Specify exactly one of `--policy` or `--asset`. The `--current-version` option is required for policy replacement and must not be supplied for asset withdrawal.
+
+The client displays the returned impact analysis, including the impact ID and affected-asset count when those fields are provided by the service.
+
 
 ## Manual End-to-End Tests
 
@@ -244,13 +292,14 @@ java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar gate --inst
 
 **Expected result:** The client sends the usage-decision request and displays the decision returned by the service. If the backend enforces the sample policy's `redistribution: false` restriction, the decision should reflect that restriction.
 
-### Test 4: Retrieve decision history
+### Test 4: Retrieve a compliance report
 
 ```powershell
 java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar report --instance demo-client --asset Load-Model-C:1
 ```
 
-**Expected result:** The client displays the decision history returned by the service, including the decision from Test 3 if it was recorded and returned by the backend.
+
+**Expected result:** The client retrieves and displays the compliance report for `Load-Model-C:1`. The report includes the information returned by the backend, such as related assets, derivation relationships, effective restrictions, and attributions. To request decision history explicitly, add `--include-history true`.
 
 ### Test 5: Register a second client instance
 
@@ -258,13 +307,13 @@ java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar report --in
 java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar register --instance test-client --service-url "<SERVICE_BASE_URL>"
 ```
 
-Then retrieve history using the second instance:
+Then request a compliance report using the second instance:
 
 ```powershell
 java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar report --instance test-client --asset Load-Model-C:1
 ```
 
-**Expected result:** The client uses the credentials saved for `test-client`, separately from those saved for `demo-client`. Verify backend-side client identification and request tracking through the service's records or logs.
+**Expected result:** The client uses the credentials saved for test-client, separately from those saved for demo-client. Since the sample manifest was loaded only under demo-client, the second client should not be able to retrieve demo-client's asset report. Verify that the service rejects the request or reports the asset as not found, consistent with the backend's client-isolation behavior.
 
 For the full multi-instance requirement, repeat the test from two different machines and verify that both clients can use the service concurrently.
 
@@ -286,13 +335,26 @@ java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar report --in
 
 **Expected result:** The client reports that credentials or configuration for the selected instance are unavailable.
 
-### Test 8: Impact command
+### Test 8: Policy replacement impact analysis
+
+**Prerequisite:** The sample manifest creates only version 1 of load-license-C. Before running this test, register version 2 of that policy for the same client. The previous and current policy versions must both exist in the backend.
 
 ```powershell
-java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar impact --instance demo-client --policy load-license-C:1
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar impact --instance demo-client --policy load-license-C:1 --current-version 2
 ```
 
-**Expected result:** The client reports that impact analysis is unavailable because the backend API is not implemented and exits with a nonzero status.
+**Expected result:** If both policy versions exist and the request is valid, the client submits the impact analysis and displays the returned impact ID, affected-asset count, and analysis JSON.
+
+### Test 9: Asset withdrawal impact analysis
+
+```powershell
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar impact --instance demo-client --asset Load-Model-C:1
+```
+
+**Expected result:** If the asset version exists and the request is valid, the client submits the impact analysis and displays the returned impact ID, affected-asset count, and analysis JSON.
+
+
+Note that these are real service tests: the policy replacement test requires version 2 of that policy to exist. A locally mocked client test passing does not guarantee the deployed backend will accept the request.
 
 ## Troubleshooting
 
@@ -303,7 +365,8 @@ java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar impact --in
 | Authentication failure | Confirm that the selected instance has saved credentials and that the API key is valid. |
 | Manifest validation error | Check the JSON structure, required fields, field types, and referenced records. |
 | API request failure | Inspect the service error response and confirm that the backend supports the requested endpoint and payload. |
-| Empty report | Confirm that the asset ID and version match the decisions recorded by the service. |
+| Compliance report error | Confirm that the asset ID and version exist and that the deployed service supports the compliance-report endpoint. |
+| Impact analysis error | Confirm that the impact-analysis endpoint is deployed, the referenced asset or policy versions exist, and the request uses the correct arguments. |
 
 ## Implementation details
 

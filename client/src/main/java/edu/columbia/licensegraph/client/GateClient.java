@@ -46,11 +46,10 @@ public class GateClient {
                     break;
 
                 case "impact":
-                    System.out.println(
-                            "Impact analysis is not yet available: "
-                                    + "the backend API is not implemented.");
-                    System.exit(1);
-                    return;
+                    Map<String, String> impactOptions =
+                            new CommandLineParser().parseOptions(args, 1);
+                    impact(impactOptions);
+                    break;
 
                 default:
                     System.err.println("Unknown command: " + command);
@@ -74,8 +73,11 @@ public class GateClient {
         System.out.println("  register --instance <name> --service-url <url>");
         System.out.println("  load --instance <name> <manifest.json>");
         System.out.println("  gate --instance <name> --asset <id:version> --use <purpose>");
-        System.out.println("  report --instance <name> --asset <id:version>");
-        System.out.println("  impact --instance <name> --policy <id:version>");
+        System.out.println("  report --instance <name> --asset <id:version> "
+                + "[--include-history true|false]");
+        System.out.println("  impact --instance <name> "
+                + "(--policy <id:oldVersion> --current-version <newVersion>"
+                + " | --asset <id:version>)");
     }
 
     /**
@@ -221,6 +223,117 @@ public class GateClient {
         }
     }
 
+
+    private static void impact(Map<String, String> options) {
+        String instance = options.get("--instance");
+        String policy = options.get("--policy");
+        String asset = options.get("--asset");
+        String currentVersionOption = options.get("--current-version");
+
+        if (instance == null) {
+            throw new IllegalArgumentException(
+                    "Usage: impact --instance <name> "
+                            + "(--policy <id:oldVersion> --current-version <newVersion>"
+                            + " | --asset <id:version>)");
+        }
+
+        boolean policyMode = policy != null;
+        boolean assetMode = asset != null;
+
+        if (policyMode == assetMode) {
+            throw new IllegalArgumentException(
+                    "Specify exactly one of --policy or --asset.");
+        }
+
+        String target = policyMode ? policy : asset;
+        String[] parts = target.split(":", -1);
+
+        if (parts.length != 2 || parts[0].isBlank()
+                || parts[1].isBlank()) {
+            throw new IllegalArgumentException(
+                    "Target must use the format <id:version>.");
+        }
+
+        int previousVersion;
+
+        try {
+            previousVersion = Integer.parseInt(parts[1]);
+            if (previousVersion <= 0) {
+                throw new NumberFormatException();
+            }
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException(
+                    "Previous version must be a positive integer.");
+        }
+
+        Map<String, Object> request;
+
+        if (policyMode) {
+            if (currentVersionOption == null) {
+                throw new IllegalArgumentException(
+                        "Policy replacement requires --current-version <version>.");
+            }
+
+            int currentVersion;
+
+            try {
+                currentVersion = Integer.parseInt(currentVersionOption);
+                if (currentVersion <= 0) {
+                    throw new NumberFormatException();
+                }
+            } catch (NumberFormatException exception) {
+                throw new IllegalArgumentException(
+                        "Current version must be a positive integer.");
+            }
+
+            if (previousVersion == currentVersion) {
+                throw new IllegalArgumentException(
+                        "Previous and current policy versions must differ.");
+            }
+
+            request = Map.of(
+                    "targetType", "policy",
+                    "targetId", parts[0],
+                    "previousVersion", previousVersion,
+                    "currentVersion", currentVersion,
+                    "changeType", "policy-replaced");
+        } else {
+            if (currentVersionOption != null) {
+                throw new IllegalArgumentException(
+                        "--current-version is only used with --policy.");
+            }
+
+            request = Map.of(
+                    "targetType", "asset",
+                    "targetId", parts[0],
+                    "previousVersion", previousVersion,
+                    "changeType", "asset-withdrawn");
+        }
+
+        ApiKeyStore store = new ApiKeyStore();
+        String serviceUrl = store.getServiceUrl(instance);
+        String apiKey = store.getApiKey(instance);
+        ApiClient apiClient = new ApiClient(serviceUrl);
+
+        JsonNode response = apiClient.post(
+                "/api/impact-analyses",
+                request,
+                apiKey,
+                JsonNode.class);
+
+        if (response == null || !response.isObject()) {
+            throw new ApiClientException(
+                    "Unexpected response: impact analysis was not a JSON object.");
+        }
+
+        System.out.println("Impact analysis completed.");
+        System.out.println("Impact ID: " + response.path("impactId").asText());
+        System.out.println("Affected assets: "
+                + response.path("affectedCount").asInt());
+        System.out.println("Full result:");
+        System.out.println(response.toPrettyString());
+    }
+
     /**
      * AI-assisted:
      */
@@ -280,13 +393,23 @@ public class GateClient {
         System.out.println("Records submitted: " + count);
     }
 
+
     private static void report(Map<String, String> options) {
         String instance = options.get("--instance");
         String asset = options.get("--asset");
+        String includeHistoryOption = options.getOrDefault(
+                "--include-history", "false");
 
         if (instance == null || asset == null) {
             throw new IllegalArgumentException(
-                    "Usage: report --instance <name> --asset <id:version>");
+                    "Usage: report --instance <name> --asset <id:version> "
+                            + "[--include-history true|false]");
+        }
+
+        if (!includeHistoryOption.equalsIgnoreCase("true")
+                && !includeHistoryOption.equalsIgnoreCase("false")) {
+            throw new IllegalArgumentException(
+                    "--include-history must be true or false.");
         }
 
         String[] assetParts = asset.split(":", -1);
@@ -313,68 +436,27 @@ public class GateClient {
         ApiKeyStore store = new ApiKeyStore();
         String serviceUrl = store.getServiceUrl(instance);
         String apiKey = store.getApiKey(instance);
-
         ApiClient apiClient = new ApiClient(serviceUrl);
 
-        String path = "/api/use-decisions?assetId="
-                + java.net.URLEncoder.encode(
+        String encodedAssetId = java.net.URLEncoder.encode(
                 assetParts[0],
-                java.nio.charset.StandardCharsets.UTF_8)
-                + "&version=" + version;
+                java.nio.charset.StandardCharsets.UTF_8);
+
+        String path = "/api/assets/" + encodedAssetId
+                + "/versions/" + version
+                + "/compliance-report?includeHistory="
+                + includeHistoryOption.toLowerCase(java.util.Locale.ROOT);
 
         JsonNode response = apiClient.get(path, apiKey, JsonNode.class);
 
-        if (!response.isArray()) {
+        if (response == null || !response.isObject()) {
             throw new ApiClientException(
-                    "Unexpected response: decision history was not a JSON array.");
+                    "Unexpected response: compliance report was not a JSON object.");
         }
 
-        System.out.println("Decision history for "
+        System.out.println("Compliance report for "
                 + assetParts[0] + ":v" + version);
-
-
-        if (response.isEmpty()) {
-            System.out.println("No decisions have been recorded for this asset.");
-            return;
-        }
-
-        for (JsonNode entry : response) {
-            JsonNode result = entry.path("result");
-
-            System.out.println("--------------------------------");
-            System.out.println("Decision ID: "
-                    + entry.path("decisionId").asText());
-            System.out.println("Evaluated at: "
-                    + entry.path("evaluatedAt").asText());
-            System.out.println("Use: " + result.path("use").asText());
-            System.out.println("Decision: "
-                    + result.path("decision").asText());
-
-            JsonNode policies = result.path("evaluatedPolicies");
-            System.out.println("Evaluated policies:");
-
-            for (JsonNode policy : policies) {
-                System.out.println("  - " + policy.asText());
-            }
-
-            JsonNode obligations = result.path("obligations");
-
-            if (obligations.isArray() && !obligations.isEmpty()) {
-                System.out.println("Obligations:");
-
-                for (JsonNode obligation : obligations) {
-                    System.out.println("  - "
-                            + obligation.path("type").asText()
-                            + " | source: "
-                            + obligation.path("source").asText()
-                            + " | policy: "
-                            + obligation.path("policy").asText());
-                }
-            }
-        }
-
-        System.out.println("--------------------------------");
-        System.out.println("Total decisions: " + response.size());
+        System.out.println(response.toPrettyString());
     }
 
     private static void postManifestEntry(
