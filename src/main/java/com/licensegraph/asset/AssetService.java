@@ -9,6 +9,7 @@ import com.licensegraph.common.exception.ErrorCode;
 import com.licensegraph.common.exception.NotFoundException;
 import com.licensegraph.common.exception.UnprocessableEntityException;
 import com.licensegraph.policy.PolicyLookup;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -57,8 +58,8 @@ public class AssetService {
         if (request == null) {
             throw validationError("Request body is required", "body");
         }
-        String assetId = requireId("assetId", request.assetId());
-        int version = requirePositive("version", request.version());
+        final String assetId = requireId("assetId", request.assetId());
+        final int version = requirePositive("version", request.version());
         if (request.type() == null || request.type().isBlank()) {
             throw validationError("type is required", "type");
         }
@@ -67,6 +68,11 @@ public class AssetService {
         if (request.metadata() != null && request.metadata().length() > MAX_METADATA_LENGTH) {
             throw validationError(
                     "metadata must be at most " + MAX_METADATA_LENGTH + " characters", "metadata");
+        }
+        // PostgreSQL text columns cannot hold the NUL character, while H2 can. Rejecting it here
+        // keeps both databases consistent and stops the insert failing further down.
+        if (request.metadata() != null && request.metadata().indexOf('\u0000') >= 0) {
+            throw validationError("metadata must not contain the NUL character", "metadata");
         }
         AssetType type = parseType(request.type());
 
@@ -87,10 +93,35 @@ public class AssetService {
         } catch (DataIntegrityViolationException ex) {
             // Two identical requests at the same moment: both passed the exists check, and the
             // unique constraint on (client_id, asset_id, version) rejected the second insert.
+            // Any other integrity failure is not a duplicate, so it is rethrown (500, logged)
+            // instead of being reported as 409. The original error is kept as the cause.
+            if (!violatesUniqueVersion(ex)) {
+                throw ex;
+            }
             ConflictException conflict = ConflictException.duplicateAssetVersion(ref.toString());
             conflict.initCause(ex);
             throw conflict;
         }
+    }
+
+    /**
+     * AI-assisted: Whether the failed insert broke the (client, asset, version) unique constraint.
+     *
+     * <p>The constraint name appears in the database error on both H2 (upper case, with a suffix)
+     * and PostgreSQL, so the check is a case-insensitive search of the error messages.
+     *
+     * @param ex the error from the insert
+     * @return true if the duplicate-version constraint was violated
+     */
+    static boolean violatesUniqueVersion(DataIntegrityViolationException ex) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {
+            String message = cause.getMessage();
+            if (message != null && message.toLowerCase(Locale.ROOT)
+                    .contains(Asset.UNIQUE_VERSION_CONSTRAINT)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

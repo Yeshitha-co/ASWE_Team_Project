@@ -70,10 +70,10 @@ public class ComplianceReportController {
         try {
             parsedVersion = Integer.parseInt(version);
         } catch (NumberFormatException ex) {
-            BadRequestException invalid = validationError(
+            BadRequestException error = validationError(
                     "version must be a positive integer", "version");
-            invalid.initCause(ex);
-            throw invalid;
+            error.initCause(ex);
+            throw error;
         }
 
         if (parsedVersion < 1) {

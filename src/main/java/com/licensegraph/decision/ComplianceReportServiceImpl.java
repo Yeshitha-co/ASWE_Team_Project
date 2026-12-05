@@ -3,6 +3,7 @@ package com.licensegraph.decision;
 
 import com.licensegraph.asset.AssetLookup;
 import com.licensegraph.asset.AssetView;
+import com.licensegraph.asset.PolicyConflict;
 import com.licensegraph.common.AssetRef;
 import com.licensegraph.common.IntendedUse;
 import com.licensegraph.common.LineageEdge;
@@ -14,11 +15,8 @@ import com.licensegraph.policy.PolicyLookup;
 import com.licensegraph.policy.PolicyRules;
 import com.licensegraph.policy.PolicyView;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -168,22 +166,18 @@ public class ComplianceReportServiceImpl implements ComplianceReportService {
         if (includeHistory) {
             // Return every previously recorded decision.
             selectedDecisions = orderedDecisions;
+
         } else {
             // Return only the newest decision for each intended use.
-            Map<IntendedUse, UseDecisionRecord> latest = new HashMap<>();
+            Map<IntendedUse, UseDecisionRecord> latest = new LinkedHashMap<>();
 
             for (UseDecisionRecord record : orderedDecisions) {
                 latest.putIfAbsent(record.result().use(), record);
             }
 
-            // Records compare by value. The newest row is the instance putIfAbsent kept.
-            Set<UseDecisionRecord> newest =
-                    Collections.newSetFromMap(new IdentityHashMap<>());
-            newest.addAll(latest.values());
-            selectedDecisions = orderedDecisions.stream()
-                    .filter(newest::contains)
-                    .toList();
+            selectedDecisions = List.copyOf(latest.values());
         }
+
 
         // Convert stored records into the existing API response format.
         List<UseDecisionResponse> decisionHistory =
@@ -191,7 +185,11 @@ public class ComplianceReportServiceImpl implements ComplianceReportService {
                         .map(UseDecisionResponse::from)
                         .toList();
 
-        // D15-B: Conflicts will be integrated with Module C later.
+        // D15-B: Retrieve unresolved conflicts from Module C.
+
+        List<PolicyConflict> conflicts =
+                lineageQueryService.findConflicts(clientId, references);
+
         return new ComplianceReport(
                 asset,
                 assets,
@@ -199,7 +197,8 @@ public class ComplianceReportServiceImpl implements ComplianceReportService {
                 restrictions,
                 attributions,
                 decisionHistory,
-                List.of());
+                conflicts);
+
     }
 
     /**

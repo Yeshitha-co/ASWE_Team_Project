@@ -236,6 +236,55 @@ class AssetApiTest extends ApiTestBase {
     }
 
     @Test
+    void nonNumericPolicyVersionGives400ValidationError() {
+        asCaller()
+                .contentType("application/json")
+                .body("""
+                        { "assetId": "dataset-A", "version": 1, "type": "dataset",
+                          "policyId": "license-A", "policyVersion": "one" }
+                        """)
+                .when()
+                .post("/api/assets")
+                .then()
+                .statusCode(400)
+                .body("code", equalTo("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void malformedJsonGives400ValidationError() {
+        asCaller()
+                .contentType("application/json")
+                .body("{ \"assetId\": ")
+                .when()
+                .post("/api/assets")
+                .then()
+                .statusCode(400)
+                .body("code", equalTo("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void zeroOrNegativeVersionInPathGives404() {
+        for (String version : new String[] {"0", "-1"}) {
+            asCaller()
+                    .when()
+                    .get("/api/assets/dataset-A/versions/" + version)
+                    .then()
+                    .statusCode(404)
+                    .body("code", equalTo("ASSET_NOT_FOUND"));
+        }
+    }
+
+    @Test
+    void nonNumericVersionInPathGives400ValidationError() {
+        asCaller()
+                .when()
+                .get("/api/assets/dataset-A/versions/one")
+                .then()
+                .statusCode(400)
+                .body("code", equalTo("VALIDATION_ERROR"));
+    }
+
+    @Test
     void requestWithoutKeyGives401() {
         given()
                 .contentType("application/json")

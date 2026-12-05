@@ -14,6 +14,7 @@ import com.licensegraph.common.exception.UnprocessableEntityException;
 import com.licensegraph.decision.DecisionAuditStore;
 import com.licensegraph.decision.UseDecisionRecord;
 import com.licensegraph.decision.UseDecisionResult;
+import com.licensegraph.decision.UseDecisionService;
 import com.licensegraph.lineage.LineageQueryService;
 import com.licensegraph.policy.PolicyLookup;
 import java.time.Instant;
@@ -48,18 +49,21 @@ public class ImpactAnalysisServiceImpl implements ImpactAnalysisService {
     private final PolicyLookup policies;
     private final LineageQueryService lineage;
     private final DecisionAuditStore decisions;
+    private final UseDecisionService useDecisions;
     private final ImpactAnalysisRepository repository;
     private final ObjectMapper objectMapper;
 
     /** Wires the lookups from Modules A, B, C and D, the impact store and JSON mapping. */
     public ImpactAnalysisServiceImpl(AssetLookup assets, PolicyLookup policies,
                                      LineageQueryService lineage, DecisionAuditStore decisions,
+                                     UseDecisionService useDecisions,
                                      ImpactAnalysisRepository repository,
                                      ObjectMapper objectMapper) {
         this.assets = assets;
         this.policies = policies;
         this.lineage = lineage;
         this.decisions = decisions;
+        this.useDecisions = useDecisions;
         this.repository = repository;
         this.objectMapper = objectMapper;
     }
@@ -176,7 +180,7 @@ public class ImpactAnalysisServiceImpl implements ImpactAnalysisService {
         for (AffectedAsset item : affected) {
             for (UseDecisionRecord stored : decisions.findByTarget(clientId, item.asset())) {
                 UseDecisionResult old = stored.result();
-                ImpactOutcome outcome = outcomeAfterChange(request, old);
+                ImpactOutcome outcome = outcomeAfterChange(clientId, request, old);
                 if (outcome != toOutcome(old.decision())) {
                     changed.add(new ChangedDecision(stored.decisionId(), old.target(),
                             old.use(), old.decision(), outcome));
@@ -187,12 +191,16 @@ public class ImpactAnalysisServiceImpl implements ImpactAnalysisService {
     }
 
     /** What a stored decision would be after the change. */
-    private ImpactOutcome outcomeAfterChange(ImpactRequest request, UseDecisionResult old) {
+    private ImpactOutcome outcomeAfterChange(String clientId, ImpactRequest request,
+                                             UseDecisionResult old) {
         if (request.changeType() == ChangeType.ASSET_WITHDRAWN) {
             return ImpactOutcome.NO_LONGER_VALID;
         }
-        // Placeholder, filled in Step 16e with Module D's evaluateWithReplacements.
-        return toOutcome(old.decision());
+        PolicyRef previous = new PolicyRef(request.targetId(), request.previousVersion());
+        PolicyRef current = new PolicyRef(request.targetId(), request.currentVersion());
+        UseDecisionResult rerun = useDecisions.evaluateWithReplacements(
+                clientId, old.target(), old.use(), Map.of(previous, current));
+        return toOutcome(rerun.decision());
     }
 
     private static ImpactOutcome toOutcome(Decision decision) {

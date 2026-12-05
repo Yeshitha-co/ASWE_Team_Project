@@ -83,3 +83,7 @@ No token count is available from either Cursor session, so none is entered here.
 The same Cursor session added `serialVersionUID` on the six shared API exceptions, suppressed PMD `UseUtilityClass` on `LicenseGraphApplication` because Spring instantiates it, allowed the abbreviation `UID` in Checkstyle so that field name is legal, and documented the live Cloud Run URL, rollback, budget, and cleanup. No token count is available, so none is entered.
 
 A later Cursor session on the same day fast-forwarded this branch onto `main` after Modules C and D merged, removed the skip in `OperationsSecurityApiTest`, and cleared the PMD findings that blocked `mvn verify` (empty JPA constructors, preserved exception causes, `Deque` instead of a `LinkedList` variable, and a static label method on `LineageResponses`). Abhi's open branch still owns the deeper asset integrity classification. The same session redeployed Cloud Run revision `licensegraph-00004-4xv` from commit `9290610`. No token count is available, so none is entered.
+
+### T4 Module E, December 4, 2026
+
+Riley used Cursor with Grok to merge `main` into this branch after pull requests 16, 20, and 22 landed. The merge keeps `clientId` on `outcomeAfterChange`, Abhi's unique-constraint classification and NUL rejection, and the Module E quality gates. No token count is available, so none is entered.

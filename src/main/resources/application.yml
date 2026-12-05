@@ -8,18 +8,15 @@ spring:
       write-dates-as-timestamps: false
       write-date-timestamps-as-nanoseconds: false
   # Persistence. Hibernate builds the tables from each module's @Entity classes; ddl-auto is set
-  # per profile. docs/schema.sql documents the result. Flyway migrations are planned for
-  # Iteration 2.
+  # per profile. docs/schema.sql documents the result.
   jpa:
     open-in-view: false
-  flyway:
-    enabled: false
   profiles:
     # Falls back to the in-memory H2 profile unless -Dspring.profiles.active=postgres is given.
     default: test
 
 server:
-  # AI-assisted: Cloud Run sets PORT. Local runs and tests keep 8080 unless they choose a random port.
+  # AI-assisted: Cloud Run sets PORT. Local runs and tests keep 8080.
   port: ${PORT:8080}
   servlet:
     encoding:

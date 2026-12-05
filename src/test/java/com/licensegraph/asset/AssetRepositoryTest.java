@@ -48,7 +48,9 @@ class AssetRepositoryTest {
 
         assertThatThrownBy(() -> repository.saveAndFlush(
                 new Asset("client-1", DATASET_A_V1, AssetType.MODEL, LICENSE_A_V1, null)))
-                .isInstanceOf(DataIntegrityViolationException.class);
+                .isInstanceOfSatisfying(DataIntegrityViolationException.class,
+                        // The real H2 error names the constraint, so AssetService maps it to 409.
+                        ex -> assertThat(AssetService.violatesUniqueVersion(ex)).isTrue());
     }
 
     @Test

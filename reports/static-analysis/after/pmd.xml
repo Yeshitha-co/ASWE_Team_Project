@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pmd xmlns="http://pmd.sourceforge.net/report/2.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://pmd.sourceforge.net/report/2.0.0 https://pmd.github.io/schema/report_2_0_0.xsd" version="7.7.0" timestamp="2026-11-29T19:20:21.440">
+<file name="/Users/abhisheksaxena/projects/advSWE/ASWE_Team_Project/src/main/java/com/licensegraph/LicenseGraphApplication.java">
+<violation beginline="13" endline="13" begincolumn="8" endcolumn="13" rule="UseUtilityClass" ruleset="Design" package="com.licensegraph" class="LicenseGraphApplication" externalInfoUrl="https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_design.html#useutilityclass" priority="3">
+This utility class has a non-private constructor
+</violation>
+</file>
+<file name="/Users/abhisheksaxena/projects/advSWE/ASWE_Team_Project/src/main/java/com/licensegraph/common/exception/ApiException.java">
+<violation beginline="9" endline="9" begincolumn="8" endcolumn="13" rule="MissingSerialVersionUID" ruleset="Error Prone" package="com.licensegraph.common.exception" class="ApiException" externalInfoUrl="https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_errorprone.html#missingserialversionuid" priority="3">
+Classes implementing Serializable should set a serialVersionUID
+</violation>
+</file>
+<file name="/Users/abhisheksaxena/projects/advSWE/ASWE_Team_Project/src/main/java/com/licensegraph/common/exception/BadRequestException.java">
+<violation beginline="8" endline="8" begincolumn="8" endcolumn="13" rule="MissingSerialVersionUID" ruleset="Error Prone" package="com.licensegraph.common.exception" class="BadRequestException" externalInfoUrl="https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_errorprone.html#missingserialversionuid" priority="3">
+Classes implementing Serializable should set a serialVersionUID
+</violation>
+</file>
+<file name="/Users/abhisheksaxena/projects/advSWE/ASWE_Team_Project/src/main/java/com/licensegraph/common/exception/ConflictException.java">
+<violation beginline="13" endline="13" begincolumn="8" endcolumn="13" rule="MissingSerialVersionUID" ruleset="Error Prone" package="com.licensegraph.common.exception" class="ConflictException" externalInfoUrl="https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_errorprone.html#missingserialversionuid" priority="3">
+Classes implementing Serializable should set a serialVersionUID
+</violation>
+</file>
+<file name="/Users/abhisheksaxena/projects/advSWE/ASWE_Team_Project/src/main/java/com/licensegraph/common/exception/NotFoundException.java">
+<violation beginline="8" endline="8" begincolumn="8" endcolumn="13" rule="MissingSerialVersionUID" ruleset="Error Prone" package="com.licensegraph.common.exception" class="NotFoundException" externalInfoUrl="https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_errorprone.html#missingserialversionuid" priority="3">
+Classes implementing Serializable should set a serialVersionUID
+</violation>
+</file>
+<file name="/Users/abhisheksaxena/projects/advSWE/ASWE_Team_Project/src/main/java/com/licensegraph/common/exception/UnauthorizedException.java">
+<violation beginline="6" endline="6" begincolumn="8" endcolumn="13" rule="MissingSerialVersionUID" ruleset="Error Prone" package="com.licensegraph.common.exception" class="UnauthorizedException" externalInfoUrl="https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_errorprone.html#missingserialversionuid" priority="3">
+Classes implementing Serializable should set a serialVersionUID
+</violation>
+</file>
+<file name="/Users/abhisheksaxena/projects/advSWE/ASWE_Team_Project/src/main/java/com/licensegraph/common/exception/UnprocessableEntityException.java">
+<violation beginline="6" endline="6" begincolumn="8" endcolumn="13" rule="MissingSerialVersionUID" ruleset="Error Prone" package="com.licensegraph.common.exception" class="UnprocessableEntityException" externalInfoUrl="https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_errorprone.html#missingserialversionuid" priority="3">
+Classes implementing Serializable should set a serialVersionUID
+</violation>
+</file>
+<file name="/Users/abhisheksaxena/projects/advSWE/ASWE_Team_Project/src/main/java/com/licensegraph/decision/UseDecisionController.java">
+<violation beginline="188" endline="193" begincolumn="19" endcolumn="52" rule="PreserveStackTrace" ruleset="Best Practices" package="com.licensegraph.decision" class="UseDecisionController" method="parseIntendedUse" externalInfoUrl="https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_bestpractices.html#preservestacktrace" priority="3">
+Thrown exception does not preserve the stack trace of exception 'ex' on all code paths
+</violation>
+</file>
+<file name="/Users/abhisheksaxena/projects/advSWE/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/DerivationEdge.java">
+<violation beginline="81" endline="81" begincolumn="15" endcolumn="29" rule="UncommentedEmptyConstructor" ruleset="Documentation" package="com.licensegraph.lineage" class="DerivationEdge" method="DerivationEdge" externalInfoUrl="https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_documentation.html#uncommentedemptyconstructor" priority="3">
+Document empty constructor
+</violation>
+</file>
+<file name="/Users/abhisheksaxena/projects/advSWE/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/DerivationServiceImpl.java">
+<violation beginline="184" endline="184" begincolumn="9" endcolumn="29" rule="LooseCoupling" ruleset="Best Practices" package="com.licensegraph.lineage" class="DerivationServiceImpl" method="buildPath" externalInfoUrl="https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_bestpractices.html#loosecoupling" priority="3">
+Avoid using implementation types like 'LinkedList'; use the interface instead
+</violation>
+</file>
+<file name="/Users/abhisheksaxena/projects/advSWE/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/EdgeConflict.java">
+<violation beginline="36" endline="36" begincolumn="15" endcolumn="27" rule="UncommentedEmptyConstructor" ruleset="Documentation" package="com.licensegraph.lineage" class="EdgeConflict" method="EdgeConflict" externalInfoUrl="https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_documentation.html#uncommentedemptyconstructor" priority="3">
+Document empty constructor
+</violation>
+</file>
+<file name="/Users/abhisheksaxena/projects/advSWE/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/LineageResponses.java">
+<violation beginline="15" endline="15" begincolumn="14" endcolumn="19" rule="MissingStaticMethodInNonInstantiatableClass" ruleset="Error Prone" package="com.licensegraph.lineage" class="LineageResponses" externalInfoUrl="https://docs.pmd-code.org/pmd-doc-7.7.0/pmd_rules_java_errorprone.html#missingstaticmethodinnoninstantiatableclass" priority="3">
+Class cannot be instantiated and does not provide any static methods or fields
+</violation>
+</file>
+</pmd>
