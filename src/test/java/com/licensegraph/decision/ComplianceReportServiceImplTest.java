@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import com.licensegraph.asset.AssetLookup;
 import com.licensegraph.asset.AssetView;
+import com.licensegraph.asset.PolicyConflict;
 import com.licensegraph.common.AssetRef;
 import com.licensegraph.common.Decision;
 import com.licensegraph.common.IntendedUse;
@@ -695,4 +696,128 @@ class ComplianceReportServiceImplTest {
         verify(decisionAuditStore, never())
                 .save(eq(clientId), any(UseDecisionResult.class));
     }
+
+    /**
+     * AI-assisted: D15-B verifies that stored lineage conflicts
+     * appear in the compliance report.
+     */
+    @Test
+    void shouldIncludeStoredPolicyConflicts() {
+        String clientId = "client-1";
+
+        AssetRef datasetA = new AssetRef("Dataset-A", 1);
+        AssetRef modelC = new AssetRef("Model-C", 1);
+
+        PolicyRef licenseA = new PolicyRef("License-A", 1);
+        PolicyRef licenseC = new PolicyRef("License-C", 1);
+
+        when(lineageQueryService.findAncestors(clientId, modelC))
+                .thenReturn(new LineageGraph(
+                        modelC,
+                        Set.of(datasetA, modelC),
+                        List.of(new LineageEdge(datasetA, modelC, null))));
+
+        mockAssetWithPolicy(clientId, datasetA, licenseA, false);
+        mockAssetWithPolicy(clientId, modelC, licenseC, false);
+        mockNoObligations();
+        mockEmptyDecisionHistory(clientId, modelC);
+
+        PolicyConflict conflict = new PolicyConflict(
+                datasetA,
+                licenseA,
+                "derivatives");
+
+        when(lineageQueryService.findConflicts(
+                clientId, Set.of(datasetA, modelC)))
+                .thenReturn(List.of(conflict));
+
+        ComplianceReport report =
+                service.report(clientId, modelC, false);
+
+        assertEquals(List.of(conflict), report.conflicts());
+
+        verify(lineageQueryService).findConflicts(
+                clientId, Set.of(datasetA, modelC));
+    }
+
+    /**
+     * AI-assisted: D15-B verifies that a report without
+     * stored conflicts returns an empty list.
+     */
+    @Test
+    void shouldReturnEmptyConflictsWhenNoneExist() {
+        String clientId = "client-1";
+
+        AssetRef target = new AssetRef("Model-C", 1);
+        PolicyRef policy = new PolicyRef("License-C", 1);
+
+        when(lineageQueryService.findAncestors(clientId, target))
+                .thenReturn(new LineageGraph(
+                        target,
+                        Set.of(target),
+                        List.of()));
+
+        mockAssetWithPolicy(clientId, target, policy, false);
+        mockNoObligations();
+        mockEmptyDecisionHistory(clientId, target);
+
+        when(lineageQueryService.findConflicts(
+                clientId, Set.of(target)))
+                .thenReturn(List.of());
+
+        ComplianceReport report =
+                service.report(clientId, target, false);
+
+        assertTrue(report.conflicts().isEmpty());
+
+        verify(lineageQueryService).findConflicts(
+                clientId, Set.of(target));
+    }
+
+    /**
+     * AI-assisted: D15-B verifies that the conflict query
+     * receives the authenticated client and complete ancestry.
+     */
+    @Test
+    void shouldQueryConflictsUsingClientAndEntireLineage() {
+        String clientId = "client-2";
+
+        AssetRef datasetA = new AssetRef("Dataset-A", 1);
+        AssetRef modelB = new AssetRef("Model-B", 1);
+        AssetRef modelC = new AssetRef("Model-C", 1);
+
+        Set<AssetRef> expectedReferences =
+                Set.of(datasetA, modelB, modelC);
+
+        when(lineageQueryService.findAncestors(clientId, modelC))
+                .thenReturn(new LineageGraph(
+                        modelC,
+                        expectedReferences,
+                        List.of(
+                                new LineageEdge(datasetA, modelB, null),
+                                new LineageEdge(modelB, modelC, null))));
+
+        mockAssetWithPolicy(
+                clientId, datasetA, new PolicyRef("License-A", 1), false);
+        mockAssetWithPolicy(
+                clientId, modelB, new PolicyRef("License-B", 1), false);
+        mockAssetWithPolicy(
+                clientId, modelC, new PolicyRef("License-C", 1), false);
+
+        mockNoObligations();
+        mockEmptyDecisionHistory(clientId, modelC);
+
+        when(lineageQueryService.findConflicts(
+                clientId, expectedReferences))
+                .thenReturn(List.of());
+
+        service.report(clientId, modelC, false);
+
+        verify(lineageQueryService).findConflicts(
+                clientId, expectedReferences);
+
+        verify(lineageQueryService, never()).findConflicts(
+                eq("client-1"), any());
+    }
+
 }
