@@ -65,5 +65,5 @@ The table below records token usage for both tools during the project developmen
 | Abhishek Saxena | B. Asset Registry, Persistence and Conflict Checks | Claude | ~217K |
 | Progga Paromita Dutta | D. Use Decisions and Audit Log | ChatGPT (OpenAI) | ~200K |
 | Srishti Singh | C. Lineage Graph Engine | Claude | ~515k 
-| Yeshitha Bhuvanesh | A.  Policy Registry and Use Rules | ChatGPT (OpenAI) | ~210K |
+| Yeshitha Bhuvanesh | A.  Policy Registry and Use Rules | ChatGPT (OpenAI) | ~360K |
 | Riley Tang | E. Platform and Security | Claude | 200k |
