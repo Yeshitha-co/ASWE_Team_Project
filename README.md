@@ -85,11 +85,25 @@ mvn verify    # tests, then the JaCoCo coverage report and the coverage check
 
 API tests use REST Assured on top of Module E's `ApiTestBase`, which starts the application on a random port and registers a client with its own API key; for example, `AssetApiTest` and `DerivationApiTest` cover the asset and lineage endpoints and every error code over HTTP.
 
-`AssetPersistenceRestartTest` checks that data survives an application restart on the `postgres` profile. It runs only when `DB_URL` is set, so CI without PostgreSQL skips it. To run it, start PostgreSQL as described in [Run with PostgreSQL](#run-with-postgresql), set `DB_URL`, `DB_USER` and `DB_PASSWORD`, then:
+### Database integration tests (PostgreSQL)
+
+These external integration tests run against a real PostgreSQL database. Each class comment says what it integrates with.
+
+| Test | Checks |
+|---|---|
+| `persistence/PostgresSchemaIntegrationTest` | The `postgres` profile settings. That credentials come only from the environment. That every module's table exists. That each unique, check and foreign key constraint rejects bad rows. |
+| `persistence/PostgresRestartApiIntegrationTest` | A client, policy, assets, an edge with a conflict, and a decision are written through the API. The service restarts, and everything is read back with the same API key, with clients still kept apart. |
+| `asset/AssetPersistenceRestartTest` | An asset survives a restart. The real PostgreSQL duplicate error maps to 409, and other errors do not. |
+
+They run only when `DB_URL` is set: in CI, against the PostgreSQL service container. Locally, start PostgreSQL as described in [Run with PostgreSQL](#run-with-postgresql), set `DB_URL`, `DB_USER` and `DB_PASSWORD`, then run:
 
 ```bash
-mvn test -Dtest=AssetPersistenceRestartTest
+mvn test -Dtest='Postgres*Test,AssetPersistenceRestartTest'
 ```
+
+Without `DB_URL`, `mvn test` skips them and runs everything else on H2.
+
+Equivalence partitions, boundary values and the test that covers each are documented per module under [`docs/testing/`](docs/testing/), for example [`partitions-asset.md`](docs/testing/partitions-asset.md).
 
 ## Style checks
 
@@ -99,6 +113,33 @@ Checkstyle runs through the Maven Checkstyle Plugin 3.6.0 with the ruleset in `c
 mvn checkstyle:check        # print violations to the console
 mvn checkstyle:checkstyle   # HTML report in target/reports/checkstyle.html, XML in target/checkstyle-result.xml
 ```
+
+## Static analysis
+
+PMD 7 runs through the Maven PMD Plugin 3.26.0 with the ruleset in [`config/pmd/ruleset.xml`](config/pmd/ruleset.xml): PMD's **quickstart** ruleset plus its **errorprone** category, on the service code in `src/main/java`.
+
+```bash
+mvn pmd:pmd     # report in target/pmd.xml and target/reports/pmd.html
+mvn pmd:check   # print violations and fail if there are any
+```
+
+Run PMD on JDK 17, as CI does. On newer JDKs, PMD cannot read the JDK's class files, and some rules then report less.
+
+| Report | Where |
+|---|---|
+| First run, before any fixes | [`reports/static-analysis/before/`](reports/static-analysis/before/) |
+| After the fixes | [`reports/static-analysis/after/`](reports/static-analysis/after/) |
+| Every finding and what was done about it | [`reports/static-analysis/triage.md`](reports/static-analysis/triage.md) |
+
+The first run found a real bug in `AssetService`. Every database insert failure was reported as 409 `DUPLICATE_ASSET_VERSION`, so on PostgreSQL an asset with a NUL character in its metadata was "already registered" even though it was never stored. The bug is fixed and covered by tests, and the after report no longer lists it.
+
+Rules turned off, with the reason for each:
+
+| Rule | Reason |
+|---|---|
+| `AvoidLiteralsInIfCondition` (errorprone) | The literals are the API rules themselves (`version < 1`, a cycle of length 1). A named constant for `1` would make the checks harder to read. |
+| `AvoidFieldNameMatchingMethodName` (errorprone) | `code()` and `details()` are record-style accessors for fields of the same name, the convention Java records use. |
+| `GuardLogStatement` (quickstart) | SLF4J `{}` placeholders already defer formatting, and the only call logs at error level, which is always on. |
 
 ## Database
 
@@ -172,7 +213,7 @@ The schema is in [`docs/schema.sql`](docs/schema.sql): the six tables, one per m
 psql -h localhost -U licensegraph -d licensegraph -f docs/schema.sql
 ```
 
-Versioned Flyway migrations are planned for Iteration 2. Flyway is already a dependency but is switched off.
+We do not use versioned migrations such as Flyway. The T2 plan listed them for Iteration 2, but every schema change in T4 only adds tables or columns, which Hibernate's `update` mode applies at startup without touching existing data. Keeping one source of truth (the entities) avoids keeping SQL migrations and entities in step by hand. The Flyway dependency was removed.
 
 ### Adding tables (all modules)
 
@@ -826,7 +867,7 @@ LicenseGraph does not copy any third-party source code into the repository. It u
 | Jackson 2.18 | JSON serialization of requests and responses | Apache 2.0 |
 | H2 Database 2.3.232 | In-memory database for the `test` profile | MPL 2.0 or EPL 1.0 |
 | PostgreSQL JDBC Driver 42.7.5 | Connecting to PostgreSQL in the `postgres` profile | BSD 2-Clause |
-| Flyway 10.20 | Schema migrations, planned for Iteration 2 (dependency present, switched off) | Apache 2.0 |
+| PMD 7 (through maven-pmd-plugin 3.26.0) | Static analysis (`config/pmd/ruleset.xml`) | BSD-style |
 | JUnit 5.11 | Unit and integration tests | EPL 2.0 |
 | Mockito 5.14 | Test doubles for other modules' interfaces | MIT |
 | AssertJ 3.26 | Test assertions | Apache 2.0 |

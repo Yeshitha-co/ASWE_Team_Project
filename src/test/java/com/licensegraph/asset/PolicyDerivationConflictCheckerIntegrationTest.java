@@ -30,6 +30,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
  *
  * <p>Uses the work plan's running example: dataset-A:v1 (license-A:v1) -> model-B:v1
  * (license-B:v1) -> model-C:v1 (license-C:v1).
+ *
+ * <p>Internal integration test: integrates the checker with the real {@link JpaAssetLookup},
+ * {@link AssetRepository} and H2. It reuses the {@link ConflictFixtures} graphs from the unit test
+ * {@link PolicyDerivationConflictCheckerTest}, with real stored assets in place of the mocked
+ * {@link AssetLookup}.
  */
 @DataJpaTest
 @Import({JpaAssetLookup.class, PolicyDerivationConflictChecker.class})
