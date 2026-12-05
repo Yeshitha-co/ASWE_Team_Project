@@ -64,7 +64,7 @@ The invalid request cases in Svc are one parameterized test, `invalidRequestGive
 | version | Zero or negative | `0` (boundary), `-1` | 404 `ASSET_NOT_FOUND`, no query | Svc `getNonPositiveVersionGives404WithoutQuerying`, API `zeroOrNegativeVersionInPathGives404` |
 | version | Not a number | `one` | 400 `VALIDATION_ERROR` | API `nonNumericVersionInPathGives400ValidationError` |
 | stored data | An old version after a new version with another policy | `dataset-A:v1` (license-A:v1) and then `dataset-A:v2` (license-A:v2) | v1 unchanged | SvcIT and API `oldVersionIsUnchangedAfterNewVersionWithAnotherPolicy` |
-| stored data | After an application restart (PostgreSQL) | stored asset | Still returned | PG `assetIsStillThereAfterRestart`, PG `everyModulesDataSurvivesARestart` |
+| stored data | After an application restart (PostgreSQL) | stored asset | Still returned | PG `assetIsStillThereAfterRestart`, PG `everyModulesDataSurvivesRestart` |
 
 ## `AssetLookup` (`JpaAssetLookup`), used by Modules C and D
 

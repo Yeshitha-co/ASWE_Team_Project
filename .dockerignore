@@ -1,0 +1,12 @@
+.git
+.github
+.idea
+.vscode
+target
+client/target
+reports
+docs
+*.md
+.env
+*.log
+.DS_Store

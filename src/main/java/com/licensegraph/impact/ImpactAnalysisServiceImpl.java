@@ -105,7 +105,8 @@ public class ImpactAnalysisServiceImpl implements ImpactAnalysisService {
 
         PolicyRef previous = new PolicyRef(request.targetId(), request.previousVersion());
         if (policies.findPolicy(clientId, previous).isEmpty()) {
-            throw new NotFoundException(ErrorCode.POLICY_NOT_FOUND, "Policy not found: " + previous);
+            throw new NotFoundException(
+                    ErrorCode.POLICY_NOT_FOUND, "Policy not found: " + previous);
         }
         PolicyRef current = new PolicyRef(request.targetId(), request.currentVersion());
         if (policies.findPolicy(clientId, current).isEmpty()) {

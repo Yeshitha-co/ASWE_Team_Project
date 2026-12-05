@@ -49,6 +49,13 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- AI-assisted: Cloud SQL Java Connector. Local JDBC URLs do not use it. -->
+        <dependency>
+            <groupId>com.google.cloud.sql</groupId>
+            <artifactId>postgres-socket-factory</artifactId>
+            <version>1.31.0</version>
+            <scope>runtime</scope>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -79,7 +86,7 @@
             </plugin>
             <!--
               Test coverage. `mvn verify` runs the tests, writes the report to target/site/jacoco/
-              and fails the build if branch coverage across the project is below 55%.
+              and fails the build if branch coverage across the project is below 80%.
             -->
             <plugin>
                 <groupId>org.jacoco</groupId>
@@ -113,7 +120,7 @@
                                         <limit>
                                             <counter>BRANCH</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.55</minimum>
+                                            <minimum>0.80</minimum>
                                         </limit>
                                     </limits>
                                 </rule>
@@ -124,8 +131,8 @@
             </plugin>
 
             <!--
-              Static analysis. `mvn pmd:check` (or `mvn verify`) runs PMD on the service code with the
-              ruleset in config/pmd/ruleset.xml and writes target/pmd.xml and target/site/pmd.html.
+              Static analysis. `mvn verify` and `mvn pmd:check` fail when PMD reports a violation.
+              The ruleset is config/pmd/ruleset.xml. Reports go to target/pmd.xml and target/site/pmd.html.
             -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -139,6 +146,15 @@
                     <printFailingErrors>true</printFailingErrors>
                     <linkXRef>false</linkXRef>
                 </configuration>
+                <executions>
+                    <execution>
+                        <id>pmd-verify</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
 
             <plugin>
@@ -148,9 +164,19 @@
                 <configuration>
                     <configLocation>config/checkstyle/checkstyle.xml</configLocation>
                     <consoleOutput>true</consoleOutput>
-                    <failOnViolation>false</failOnViolation>
+                    <failOnViolation>true</failOnViolation>
+                    <violationSeverity>warning</violationSeverity>
                     <includeTestSourceDirectory>true</includeTestSourceDirectory>
                 </configuration>
+                <executions>
+                    <execution>
+                        <id>checkstyle-verify</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

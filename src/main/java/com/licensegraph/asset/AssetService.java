@@ -58,8 +58,8 @@ public class AssetService {
         if (request == null) {
             throw validationError("Request body is required", "body");
         }
-        String assetId = requireId("assetId", request.assetId());
-        int version = requirePositive("version", request.version());
+        final String assetId = requireId("assetId", request.assetId());
+        final int version = requirePositive("version", request.version());
         if (request.type() == null || request.type().isBlank()) {
             throw validationError("type is required", "type");
         }

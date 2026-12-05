@@ -17,12 +17,17 @@ public final class LineageResponses {
     private LineageResponses() {
     }
 
+    /** Prints an asset the way derivation responses do, for example {@code model-C:v1}. */
+    static String label(AssetRef asset) {
+        return asset.toString();
+    }
+
     /**
      * One edge, input to output.
      */
     public record EdgeBody(String input, String output, RelationType relation) {
         static EdgeBody from(LineageEdge edge) {
-            return new EdgeBody(edge.input().toString(), edge.output().toString(), edge.relation());
+            return new EdgeBody(label(edge.input()), label(edge.output()), edge.relation());
         }
     }
 

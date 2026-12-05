@@ -12,6 +12,8 @@ import java.util.Map;
  */
 public class ConflictException extends ApiException {
 
+    private static final long serialVersionUID = 1L;
+
     public ConflictException(ErrorCode code, String message) {
         super(require409(code), message);
     }

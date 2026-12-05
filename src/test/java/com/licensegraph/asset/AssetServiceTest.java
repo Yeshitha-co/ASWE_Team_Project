@@ -155,7 +155,8 @@ class AssetServiceTest {
     void constraintNameIsFoundInNestedCauseAnyCase() {
         assertThat(AssetService.violatesUniqueVersion(new DataIntegrityViolationException(
                 "could not execute statement", new IllegalStateException(
-                        "Unique index or primary key violation: \"PUBLIC.UK_ASSETS_CLIENT_ASSET_VERSION"
+                        "Unique index or primary key violation: "
+                                + "\"PUBLIC.UK_ASSETS_CLIENT_ASSET_VERSION"
                                 + "_INDEX_3 ON PUBLIC.ASSETS\"")))).isTrue();
         assertThat(AssetService.violatesUniqueVersion(
                 new DataIntegrityViolationException(null))).isFalse();

@@ -28,6 +28,21 @@ class ErrorHandlingApiTest extends ApiTestBase {
                 .body("timestamp", notNullValue());
     }
 
+    /**
+     * AI-assisted: a missing controller is 404. The unexpected-exception test still expects 500.
+     */
+    @Test
+    void unknownPathIs404() {
+        asCaller()
+                .when()
+                .get("/api/no-such-route")
+                .then()
+                .statusCode(404)
+                .body("code", equalTo("NOT_FOUND"))
+                .body("message", equalTo("No endpoint matches this path"))
+                .body("path", equalTo("/api/no-such-route"));
+    }
+
     @Test
     void unexpectedExceptionDoesNotLeakInternals() {
         String body = asCaller()

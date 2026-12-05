@@ -169,8 +169,7 @@ public class ComplianceReportServiceImpl implements ComplianceReportService {
 
         } else {
             // Return only the newest decision for each intended use.
-            Map<IntendedUse, UseDecisionRecord> latest =
-                    new LinkedHashMap<>();
+            Map<IntendedUse, UseDecisionRecord> latest = new LinkedHashMap<>();
 
             for (UseDecisionRecord record : orderedDecisions) {
                 latest.putIfAbsent(record.result().use(), record);

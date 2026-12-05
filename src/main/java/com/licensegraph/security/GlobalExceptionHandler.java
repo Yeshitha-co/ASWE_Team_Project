@@ -15,6 +15,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * AI-assisted: Global error handling.
@@ -24,7 +25,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
  *
  * <p>Unexpected failures return 500 with {@code INTERNAL_ERROR} and a fixed message. The exception
  * text is logged and is not copied into the response. {@code INTERNAL_ERROR} is not a Section 10
- * business code and is not part of {@link ErrorCode}.
+ * business code and is not part of {@link ErrorCode}. A path with no controller is 404
+ * {@code NOT_FOUND}. That code is also outside {@link ErrorCode}.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -54,6 +56,21 @@ public class GlobalExceptionHandler {
                 ErrorCode.VALIDATION_ERROR.status(),
                 ErrorCode.VALIDATION_ERROR.name(),
                 validationMessage(exception),
+                request.getRequestURI(),
+                null);
+        return response(body);
+    }
+
+    /**
+     * AI-assisted: an unmapped path is 404. This does not handle other exceptions.
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiError> handleNoResource(
+            NoResourceFoundException exception, HttpServletRequest request) {
+        ApiError body = ApiErrorFactory.of(
+                exception.getStatusCode().value(),
+                "NOT_FOUND",
+                "No endpoint matches this path",
                 request.getRequestURI(),
                 null);
         return response(body);

@@ -5,6 +5,8 @@ package com.licensegraph.common.exception;
  */
 public class UnauthorizedException extends ApiException {
 
+    private static final long serialVersionUID = 1L;
+
     public UnauthorizedException(ErrorCode code, String message) {
         super(require401(code), message);
     }
