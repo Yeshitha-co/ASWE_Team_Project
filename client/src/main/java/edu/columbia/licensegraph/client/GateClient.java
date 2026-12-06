@@ -334,10 +334,28 @@ public class GateClient {
                     "Unexpected response: impact analysis was not a JSON object.");
         }
 
+
         System.out.println("Impact analysis completed.");
         System.out.println("Impact ID: " + response.path("impactId").asText());
         System.out.println("Affected assets: "
                 + response.path("affectedCount").asInt());
+
+        JsonNode changedDecisions = response.path("changedDecisions");
+        System.out.println("Changed decisions:");
+
+        if (changedDecisions.isArray() && changedDecisions.size() > 0) {
+            for (JsonNode decision : changedDecisions) {
+                System.out.println(
+                        decision.path("decisionId").asText()
+                                + ": "
+                                + decision.path("oldResult").asText()
+                                + " -> "
+                                + decision.path("newResult").asText());
+            }
+        } else {
+            System.out.println("None");
+        }
+
         System.out.println("Full result:");
         System.out.println(response.toPrettyString());
     }
