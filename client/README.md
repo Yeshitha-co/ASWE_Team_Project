@@ -23,7 +23,9 @@ The client is implemented in Java 17 and uses Maven for building and testing.
 - Apache Maven.
 - A running LicenseGraph service accessible from the client machine.
 
-**Service URL:** Obtain the public deployed LicenseGraph service URL from Riley (Module E) after the cloud deployment is complete.
+The deployed LicenseGraph service URL is:
+
+[https://licensegraph-3ap32tan3a-ue.a.run.app](https://licensegraph-3ap32tan3a-ue.a.run.app)
 
 ## Project structure
 
@@ -82,7 +84,7 @@ java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar
 
 The client connects to the backend using its service base URL and appends the relevant API endpoints to that URL when sending requests.
 
-After Riley provides the deployed URL, use it in the registration command below.
+Use the deployed URL above instead.
 
 ### 1. Register a client instance
 
@@ -90,7 +92,7 @@ After Riley provides the deployed URL, use it in the registration command below.
 java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar register --instance demo-client --service-url "<SERVICE_BASE_URL>"
 ```
 
-Replace `<SERVICE_BASE_URL>` with the public service URL provided by Riley. Do not include the angle brackets.
+Replace `<SERVICE_BASE_URL>` with the public service URL.
 
 The client sends a registration request to `/api/clients`. On successful registration, the service returns a client ID and API key. The client saves the returned credentials and service URL locally.
 
@@ -266,7 +268,7 @@ The client displays the returned impact analysis, including the impact ID and af
 
 ## Manual End-to-End Tests
 
-Run these tests against the deployed backend after obtaining the service URL from Riley. Replace `<SERVICE_BASE_URL>` with the actual URL.
+Run these tests against the deployed backend.
 
 ### Test 1: Register a client
 
@@ -290,7 +292,7 @@ java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar load --inst
 java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar gate --instance demo-client --asset Load-Model-C:1 --use redistribution
 ```
 
-**Expected result:** The client sends the usage-decision request and displays the decision returned by the service. If the backend enforces the sample policy's `redistribution: false` restriction, the decision should reflect that restriction.
+**Expected result:** The client displays a `DENY` decision for redistribution of `Load-Model-C:1`, based on the sample policy restrictions.
 
 ### Test 4: Retrieve a compliance report
 
