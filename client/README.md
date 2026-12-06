@@ -292,7 +292,11 @@ java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar load --inst
 java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar gate --instance demo-client --asset Load-Model-C:1 --use redistribution
 ```
 
-**Expected result:** The client displays a `DENY` decision for redistribution of `Load-Model-C:1`, based on the sample policy restrictions.
+**Expected result:** The client displays a `DENY` decision for redistribution of `Load-Model-C:1`, based on the sample policy restrictions. The gate result is displayed as `NO-GO`, and the command exits with code `1` to signal that the requested use is not permitted.
+
+**Gate exit codes:**
+- `0`: The gate decision is `ALLOW` (`GO`).
+- `1`: The gate decision is `DENY` (`NO-GO`), or the command fails because of invalid input, an API error, or another error.
 
 ### Test 4: Retrieve a compliance report
 

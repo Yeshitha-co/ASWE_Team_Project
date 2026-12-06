@@ -36,7 +36,9 @@ public class GateClient {
                 case "gate":
                     Map<String, String> gateOptions =
                             new CommandLineParser().parseOptions(args, 1);
-                    gate(gateOptions);
+                    if (!gate(gateOptions)) {
+                        System.exit(1);
+                    }
                     break;
 
                 case "report":
@@ -116,7 +118,7 @@ public class GateClient {
         System.out.println("Credentials saved locally.");
     }
 
-    private static void gate(Map<String, String> options) {
+    private static boolean gate(Map<String, String> options) {
         String instance = options.get("--instance");
         String asset = options.get("--asset");
         String use = options.get("--use");
@@ -221,6 +223,12 @@ public class GateClient {
                         + obligation.path("policy").asText());
             }
         }
+        String decision = result.path("decision").asText();
+        boolean go = "ALLOW".equalsIgnoreCase(decision);
+
+        System.out.println("Gate result: " + (go ? "GO" : "NO-GO"));
+
+        return go;
     }
 
 

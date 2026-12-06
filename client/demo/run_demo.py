@@ -144,7 +144,7 @@ def main():
     )
 
     # 4. Verify redistribution of Model-C is explicitly NO-GO.
-    # NO-GO is a valid policy result, not a command failure.
+    # A NO-GO decision must return exit code 1.
     run_step(
         "4. NO-GO scenario: redistribution of Model-C",
         [
@@ -153,7 +153,7 @@ def main():
             "--asset", "Load-Model-C:1",
             "--use", "redistribution",
         ],
-        expected_exit=0,
+        expected_exit=1,
         expected_decision="DENY",
     )
 
