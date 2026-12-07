@@ -78,8 +78,8 @@ public class PolicyDerivationConflictChecker implements DerivationConflictChecke
     /** The input's upstream nodes; if C sent no graph for it, the input alone is checked. */
     private static Set&lt;AssetRef&gt; upstreamOf(
             DerivationInput input, Map&lt;AssetRef, LineageGraph&gt; upstreamByInput) {
-<span class="pc bpc" id="L81" title="1 of 2 branches missed.">        LineageGraph graph = upstreamByInput == null ? null : upstreamByInput.get(input.asset());</span>
-<span class="pc bpc" id="L82" title="1 of 4 branches missed.">        if (graph == null || graph.nodes() == null) {</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        LineageGraph graph = upstreamByInput == null ? null : upstreamByInput.get(input.asset());</span>
+<span class="fc bfc" id="L82" title="All 4 branches covered.">        if (graph == null || graph.nodes() == null) {</span>
 <span class="fc" id="L83">            return Set.of(input.asset());</span>
         }
 <span class="fc" id="L85">        Set&lt;AssetRef&gt; nodes = new LinkedHashSet&lt;&gt;(graph.nodes());</span>

@@ -34,28 +34,29 @@ public class EdgeConflict {
      * Required by JPA.
      */
 <span class="fc" id="L36">    protected EdgeConflict() {</span>
-<span class="fc" id="L37">    }</span>
+        // Hibernate fills the fields by reflection.
+<span class="fc" id="L38">    }</span>
 
-<span class="fc" id="L39">    private EdgeConflict(AssetRef source, PolicyRef policy, String field) {</span>
-<span class="fc" id="L40">        this.sourceAssetId = source.assetId();</span>
-<span class="fc" id="L41">        this.sourceVersion = source.version();</span>
-<span class="fc" id="L42">        this.policyId = policy.policyId();</span>
-<span class="fc" id="L43">        this.policyVersion = policy.version();</span>
-<span class="fc" id="L44">        this.field = field;</span>
-<span class="fc" id="L45">    }</span>
+<span class="fc" id="L40">    private EdgeConflict(AssetRef source, PolicyRef policy, String field) {</span>
+<span class="fc" id="L41">        this.sourceAssetId = source.assetId();</span>
+<span class="fc" id="L42">        this.sourceVersion = source.version();</span>
+<span class="fc" id="L43">        this.policyId = policy.policyId();</span>
+<span class="fc" id="L44">        this.policyVersion = policy.version();</span>
+<span class="fc" id="L45">        this.field = field;</span>
+<span class="fc" id="L46">    }</span>
 
     /**
      * Converts Module B's conflict record into a storable row.
      */
     public static EdgeConflict from(PolicyConflict conflict) {
-<span class="fc" id="L51">        return new EdgeConflict(conflict.source(), conflict.policy(), conflict.field());</span>
+<span class="fc" id="L52">        return new EdgeConflict(conflict.source(), conflict.policy(), conflict.field());</span>
     }
 
     /**
      * Converts the stored row back into Module B's shared record.
      */
     public PolicyConflict toPolicyConflict() {
-<span class="fc" id="L58">        return new PolicyConflict(</span>
+<span class="fc" id="L59">        return new PolicyConflict(</span>
                 new AssetRef(sourceAssetId, sourceVersion),
                 new PolicyRef(policyId, policyVersion),
                 field);

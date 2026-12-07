@@ -34,7 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
  * <p><b>Integrates with:</b> PostgreSQL through the {@code postgres} profile (JDBC driver,
  * Hibernate {@code ddl-auto: update}) and the tables built from every module's entities:
  * {@code license_policies} (A), {@code assets} (B), {@code derivation_edge} and
- * {@code derivation_edge_conflict} (C), {@code decision_audit} (D) and {@code api_clients} (E).
+ * {@code derivation_edge_conflict} (C), {@code impact_analysis} (C, Operation 5),
+ * {@code decision_audit} (D) and {@code api_clients} (E).
  *
  * <p>Rows are written with plain SQL so the database constraints are tested on their own, not
  * the services' checks in front of them. Each test runs in a transaction that is rolled back, and
@@ -99,7 +100,7 @@ class PostgresSchemaIntegrationTest {
                 String.class);
 
         assertThat(tables).contains("license_policies", "assets", "derivation_edge",
-                "derivation_edge_conflict", "decision_audit", "api_clients");
+                "derivation_edge_conflict", "impact_analysis", "decision_audit", "api_clients");
     }
 
     @Test
@@ -201,6 +202,39 @@ class PostgresSchemaIntegrationTest {
 
         assertThatThrownBy(() -> jdbc.update(insert, decisionId, client, NOW))
                 .isInstanceOf(DuplicateKeyException.class);
+    }
+
+    @Test
+    void impactAnalysisIdIsUniqueAndLookedUpByClient() {
+        String insert = "insert into impact_analysis (impact_id, client_id, created_at,"
+                + " result_json) values (?, ?, ?, '{}')";
+        String impactId = UUID.randomUUID().toString();
+        jdbc.update(insert, impactId, client, NOW);
+        // GET /api/impact-analyses/{impactId} filters by client and id through this index.
+        assertThat(jdbc.queryForObject("select indexdef from pg_indexes"
+                + " where indexname = 'ix_impact_by_client'", String.class))
+                .contains("client_id", "impact_id");
+
+        // The id is the primary key, so a second client cannot reuse it either. This is last:
+        // PostgreSQL rejects every later statement in a transaction after a failed one.
+        assertThatThrownBy(() -> jdbc.update(insert, impactId, client + "-other", NOW))
+                .isInstanceOf(DuplicateKeyException.class);
+    }
+
+    @Test
+    void impactAnalysisNeedsClient() {
+        assertThatThrownBy(() -> jdbc.update("insert into impact_analysis (impact_id,"
+                + " client_id, created_at, result_json) values (?, null, ?, '{}')",
+                UUID.randomUUID().toString(), NOW))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void impactAnalysisNeedsResult() {
+        assertThatThrownBy(() -> jdbc.update("insert into impact_analysis (impact_id,"
+                + " client_id, created_at, result_json) values (?, ?, ?, null)",
+                UUID.randomUUID().toString(), client, NOW))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test

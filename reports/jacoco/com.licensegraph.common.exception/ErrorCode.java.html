@@ -17,23 +17,24 @@
 <span class="fc" id="L17">    ASSET_NOT_FOUND(404),</span>
 <span class="fc" id="L18">    POLICY_NOT_FOUND(404),</span>
 <span class="fc" id="L19">    DECISION_NOT_FOUND(404),</span>
+<span class="fc" id="L20">    IMPACT_NOT_FOUND(404),</span>
 
-<span class="fc" id="L21">    DUPLICATE_POLICY_VERSION(409),</span>
-<span class="fc" id="L22">    DUPLICATE_ASSET_VERSION(409),</span>
-<span class="fc" id="L23">    DUPLICATE_EDGE(409),</span>
-<span class="fc" id="L24">    CYCLE_DETECTED(409),</span>
+<span class="fc" id="L22">    DUPLICATE_POLICY_VERSION(409),</span>
+<span class="fc" id="L23">    DUPLICATE_ASSET_VERSION(409),</span>
+<span class="fc" id="L24">    DUPLICATE_EDGE(409),</span>
+<span class="fc" id="L25">    CYCLE_DETECTED(409),</span>
 
-<span class="fc" id="L26">    UNKNOWN_POLICY_REFERENCE(422),</span>
-<span class="fc" id="L27">    UNKNOWN_INPUT_ASSET(422);</span>
+<span class="fc" id="L27">    UNKNOWN_POLICY_REFERENCE(422),</span>
+<span class="fc" id="L28">    UNKNOWN_INPUT_ASSET(422);</span>
 
     private final int status;
 
-<span class="fc" id="L31">    ErrorCode(int status) {</span>
-<span class="fc" id="L32">        this.status = status;</span>
-<span class="fc" id="L33">    }</span>
+<span class="fc" id="L32">    ErrorCode(int status) {</span>
+<span class="fc" id="L33">        this.status = status;</span>
+<span class="fc" id="L34">    }</span>
 
     public int status() {
-<span class="fc" id="L36">        return status;</span>
+<span class="fc" id="L37">        return status;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -7,30 +7,32 @@
  */
 public class NotFoundException extends ApiException {
 
+    private static final long serialVersionUID = 1L;
+
     public NotFoundException(ErrorCode code, String message) {
-<span class="fc" id="L11">        super(require404(code), message);</span>
-<span class="fc" id="L12">    }</span>
+<span class="fc" id="L13">        super(require404(code), message);</span>
+<span class="fc" id="L14">    }</span>
 
     public static NotFoundException asset(String clientScopedName) {
-<span class="fc" id="L15">        return new NotFoundException(</span>
+<span class="fc" id="L17">        return new NotFoundException(</span>
                 ErrorCode.ASSET_NOT_FOUND, &quot;Asset not found: &quot; + clientScopedName);
     }
 
     public static NotFoundException policy(String clientScopedName) {
-<span class="fc" id="L20">        return new NotFoundException(</span>
+<span class="fc" id="L22">        return new NotFoundException(</span>
                 ErrorCode.POLICY_NOT_FOUND, &quot;Policy not found: &quot; + clientScopedName);
     }
 
     public static NotFoundException decision(String decisionId) {
-<span class="fc" id="L25">        return new NotFoundException(</span>
+<span class="fc" id="L27">        return new NotFoundException(</span>
                 ErrorCode.DECISION_NOT_FOUND, &quot;Decision not found: &quot; + decisionId);
     }
 
     private static ErrorCode require404(ErrorCode code) {
-<span class="pc bpc" id="L30" title="1 of 2 branches missed.">        if (code.status() != 404) {</span>
-<span class="nc" id="L31">            throw new IllegalArgumentException(code + &quot; is not a 404 code&quot;);</span>
+<span class="pc bpc" id="L32" title="1 of 2 branches missed.">        if (code.status() != 404) {</span>
+<span class="nc" id="L33">            throw new IllegalArgumentException(code + &quot; is not a 404 code&quot;);</span>
         }
-<span class="fc" id="L33">        return code;</span>
+<span class="fc" id="L35">        return code;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -10,8 +10,8 @@
 -- Generated from the entities with Hibernate's schema export against PostgreSQL 17.
 -- Regenerate it whenever an entity changes.
 --
--- Tables by module: license_policies (A), assets (B), derivation_edge and
--- derivation_edge_conflict (C), decision_audit (D), api_clients (E).
+-- Tables by module: license_policies (A), assets (B), derivation_edge,
+-- derivation_edge_conflict and impact_analysis (C), decision_audit (D), api_clients (E).
 
 create table api_clients (
     created_at timestamp(6) with time zone not null,
@@ -67,6 +67,15 @@ create table derivation_edge_conflict (
     source_asset_id varchar(255) not null
 );
 
+-- Operation 5: each stored impact analysis, with its request and result as JSON.
+create table impact_analysis (
+    created_at timestamp(6) with time zone not null,
+    impact_id varchar(36) not null,
+    client_id varchar(255) not null,
+    result_json text not null,
+    primary key (impact_id)
+);
+
 create table license_policies (
     ai_training boolean not null,
     attribution_required boolean not null,
@@ -87,6 +96,9 @@ create index ix_edge_by_output
 
 create index ix_edge_by_input
    on derivation_edge (client_id, input_asset_id, input_version);
+
+create index ix_impact_by_client
+   on impact_analysis (client_id, impact_id);
 
 alter table if exists derivation_edge_conflict
    add constraint FKdfsciqf96f9orrx5vji6v9qwr

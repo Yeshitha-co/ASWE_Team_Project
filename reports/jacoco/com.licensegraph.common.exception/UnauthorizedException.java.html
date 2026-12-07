@@ -5,23 +5,25 @@
  */
 public class UnauthorizedException extends ApiException {
 
+    private static final long serialVersionUID = 1L;
+
     public UnauthorizedException(ErrorCode code, String message) {
-<span class="fc" id="L9">        super(require401(code), message);</span>
-<span class="fc" id="L10">    }</span>
+<span class="fc" id="L11">        super(require401(code), message);</span>
+<span class="fc" id="L12">    }</span>
 
     public static UnauthorizedException missingApiKey() {
-<span class="fc" id="L13">        return new UnauthorizedException(ErrorCode.MISSING_API_KEY, &quot;API key is required&quot;);</span>
+<span class="fc" id="L15">        return new UnauthorizedException(ErrorCode.MISSING_API_KEY, &quot;API key is required&quot;);</span>
     }
 
     public static UnauthorizedException invalidApiKey() {
-<span class="fc" id="L17">        return new UnauthorizedException(ErrorCode.INVALID_API_KEY, &quot;API key is invalid&quot;);</span>
+<span class="fc" id="L19">        return new UnauthorizedException(ErrorCode.INVALID_API_KEY, &quot;API key is invalid&quot;);</span>
     }
 
     private static ErrorCode require401(ErrorCode code) {
-<span class="pc bpc" id="L21" title="1 of 2 branches missed.">        if (code.status() != 401) {</span>
-<span class="nc" id="L22">            throw new IllegalArgumentException(code + &quot; is not a 401 code&quot;);</span>
+<span class="pc bpc" id="L23" title="1 of 2 branches missed.">        if (code.status() != 401) {</span>
+<span class="nc" id="L24">            throw new IllegalArgumentException(code + &quot; is not a 401 code&quot;);</span>
         }
-<span class="fc" id="L24">        return code;</span>
+<span class="fc" id="L26">        return code;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
