@@ -152,4 +152,72 @@ class PolicyControllerTest {
 
         verifyNoInteractions(policyService);
     }
+
+
+    @Test
+    void createPolicyWithPolicyIdOfExactly100CharactersReturnsCreated()
+            throws Exception {
+        when(clientContext.currentClientId()).thenReturn("client-1");
+
+        String policyId = "a".repeat(100);
+
+        LicensePolicy savedPolicy = new LicensePolicy(
+                "client-1",
+                policyId,
+                1,
+                true,
+                true,
+                true,
+                false,
+                true,
+                false);
+
+        when(policyService.createPolicy(
+                org.mockito.ArgumentMatchers.eq("client-1"),
+                any(LicensePolicy.class)))
+                .thenReturn(savedPolicy);
+
+        CreatePolicyRequest request = new CreatePolicyRequest(
+                policyId,
+                1,
+                true,
+                true,
+                true,
+                false,
+                true,
+                false);
+
+        mockMvc.perform(post("/api/policies")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.policyId").value(policyId));
+
+        verify(policyService).createPolicy(
+                org.mockito.ArgumentMatchers.eq("client-1"),
+                any(LicensePolicy.class));
+    }
+
+    @Test
+    void createPolicyWithPolicyIdLongerThan100CharactersReturnsBadRequest()
+            throws Exception {
+        String policyId = "a".repeat(101);
+
+        CreatePolicyRequest request = new CreatePolicyRequest(
+                policyId,
+                1,
+                true,
+                true,
+                true,
+                false,
+                true,
+                false);
+
+        mockMvc.perform(post("/api/policies")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(policyService);
+    }
 }
