@@ -4,6 +4,7 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.equalToIgnoringCase;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 
@@ -24,8 +25,13 @@ import org.springframework.context.ConfigurableApplicationContext;
  *
  * <p><b>Integrates with:</b> PostgreSQL through the {@code postgres} profile, and the full
  * service over HTTP: client registration and API keys (E), policies (A), assets (B), derivation
- * edges with their conflicts (C) and stored decisions (D). The first application is shut down
- * completely before the second starts, so everything read back must come from the database.
+ * edges with their conflicts (C), stored decisions (D), a stored impact analysis (C, Operation 5)
+ * and the compliance report built from all of them (D, Operation 6). The first application is
+ * shut down completely before the second starts, so everything read back must come from the
+ * database.
+ *
+ * <p>Reuses the request bodies of the module API tests ({@code AssetApiTest},
+ * {@code DerivationApiTest}, {@code ImpactAnalysisApiTest}) with suffixed ids.
  *
  * <p>Ids carry a random suffix so repeated runs against the same database never collide. Runs
  * only when {@code DB_URL} is set (CI PostgreSQL service container, or a local database).
@@ -43,6 +49,7 @@ class PostgresRestartApiIntegrationTest {
         String apiKey;
         String otherKey;
         String decisionId;
+        String impactId;
 
         try (ConfigurableApplicationContext first = startService()) {
             int port = portOf(first);
@@ -67,6 +74,13 @@ class PostgresRestartApiIntegrationTest {
                     """.formatted(modelB)).post("/api/use-decisions")
                     .then().statusCode(201).body("result.decision", equalTo("DENY"))
                     .extract().path("decisionId");
+            // Operation 5: withdrawing dataset-A affects both assets and the stored decision.
+            impactId = call(port, apiKey).body("""
+                    {"targetType": "asset", "targetId": "%s", "previousVersion": 1,
+                     "changeType": "asset-withdrawn"}
+                    """.formatted(datasetA)).post("/api/impact-analyses")
+                    .then().statusCode(201).body("affectedCount", equalTo(2))
+                    .extract().path("impactId");
         }
 
         try (ConfigurableApplicationContext second = startService()) {
@@ -101,11 +115,31 @@ class PostgresRestartApiIntegrationTest {
                     .get("/api/use-decisions")
                     .then().statusCode(200)
                     .body("decisionId", hasItem(decisionId));
+            // C, Operation 5: the stored analysis is read back, not computed again.
+            call(port, apiKey).get("/api/impact-analyses/{id}", impactId)
+                    .then().statusCode(200)
+                    .body("affectedCount", equalTo(2))
+                    .body("changedDecisions.decisionId", contains(decisionId))
+                    .body("changedDecisions.newResult", contains("no-longer-valid"));
+            // D, Operation 6: the report is built from the stored policy, assets, edge,
+            // conflict and decision.
+            call(port, apiKey).get("/api/assets/{id}/versions/1/compliance-report", modelB)
+                    .then().statusCode(200)
+                    .body("assets", hasSize(2))
+                    .body("derivations.relation", contains("trained-on"))
+                    .body("effectiveRestrictions.commercial.decision",
+                            equalToIgnoringCase("deny"))
+                    .body("decisionHistory.decisionId", contains(decisionId))
+                    .body("conflicts.field", hasItem("derivatives"));
             // Client separation is kept too: the other client still sees nothing.
             call(port, otherKey).get("/api/assets/{id}/versions/1", modelB)
                     .then().statusCode(404);
             call(port, otherKey).get("/api/use-decisions/{id}", decisionId)
                     .then().statusCode(404);
+            call(port, otherKey).get("/api/impact-analyses/{id}", impactId)
+                    .then().statusCode(404).body("code", equalTo("IMPACT_NOT_FOUND"));
+            call(port, otherKey).get("/api/assets/{id}/versions/1/compliance-report", modelB)
+                    .then().statusCode(404).body("code", equalTo("ASSET_NOT_FOUND"));
         }
     }
 
