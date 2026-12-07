@@ -2,7 +2,7 @@
 
 LicenseGraph records versioned license policies and assets, stores how assets were derived from one another, and decides whether an intended use is allowed. A decision considers the asset and its ancestors. If any policy in that lineage blocks the use, the result is deny, with the blocking path and any obligations.
 
-This repository is the first iteration (T2): register a policy, register an asset, record a derivation, and check intended use. Impact analysis and the lineage compliance report are planned for a later iteration.
+This repository is the second iteration (T4). It implements all six operations from the proposal: register a policy, register an asset, record a derivation, check intended use, impact analysis (Operation 5), and the lineage and compliance report (Operation 6). The sample client program is in [`client/`](client/README.md), and the service runs on Google Cloud Run (see [Cloud service](#cloud-service)).
 
 ## Tech stack
 
@@ -16,8 +16,8 @@ This repository is the first iteration (T2): register a policy, register an asse
 | --- | --- |
 | A. Policy Registry and Use Rules | Store versioned license policies and evaluate what one policy allows, including obligations. |
 | B. Asset Registry, Persistence and Conflict Checks | Store immutable asset versions linked to a policy version, own database setup, and report policy conflicts on new derivations. |
-| C. Lineage Graph Engine | Record derivation edges, reject cycles, and answer ancestor and descendant queries. |
-| D. Use Decisions and Audit Log | Combine an asset and its ancestors into allow or deny, explain blocking paths, and keep an insert-only decision history. |
+| C. Lineage Graph Engine | Record derivation edges, reject cycles, answer ancestor and descendant queries, and run impact analysis (Operation 5). |
+| D. Use Decisions and Audit Log | Combine an asset and its ancestors into allow or deny, explain blocking paths, keep an insert-only decision history, and build the compliance report (Operation 6). |
 | E. Platform and Security | Provide the shared skeleton and contracts, identify callers by API key, and keep each client limited to its own records. |
 
 Modules call each other only through interfaces. The call direction is D to C to B to A.
@@ -30,10 +30,13 @@ com.licensegraph
 ├── policy          Module A contracts
 ├── asset           Module B contracts
 ├── lineage         Module C contracts
-├── decision        Module D contracts
+├── impact          Module C impact analysis (Operation 5)
+├── decision        Module D contracts and the compliance report (Operation 6)
 ├── security        Module E contracts
 └── config          application configuration
 ```
+
+The client program is a separate Maven project in `client/` (package `edu.columbia.licensegraph.client`). It talks to the service only over HTTP.
 
 Shared names print as `model-C:v1` and `license-A:v1`. JSON fields are camelCase. Enum values are lowercase kebab-case, such as `ai-training` and `fine-tuned-from`. `AssetRef` and `PolicyRef` serialize as objects (`assetId` / `policyId` plus `version`).
 
@@ -83,7 +86,7 @@ mvn test      # unit and API tests on in-memory H2
 mvn verify    # tests, then the JaCoCo coverage report and the coverage check
 ```
 
-`mvn verify` writes the coverage report to `target/site/jacoco/index.html` and fails the build if branch coverage across the project is below 80%. It also fails on a PMD violation or a Checkstyle warning. The report for the tagged release is committed with that release.
+`mvn verify` writes the coverage report to `target/site/jacoco/index.html` and fails the build if branch coverage across the project is below 80%. It also fails on a PMD violation or a Checkstyle warning. The coverage report for this release is committed in [`reports/jacoco/`](reports/jacoco/index.html).
 
 API tests use REST Assured on top of Module E's `ApiTestBase`, which starts the application on a random port and registers a client with its own API key; for example, `AssetApiTest` and `DerivationApiTest` cover the asset and lineage endpoints and every error code over HTTP.
 
@@ -93,11 +96,11 @@ These external integration tests run against a real PostgreSQL database. Each cl
 
 | Test | Checks |
 |---|---|
-| `persistence/PostgresSchemaIntegrationTest` | The `postgres` profile settings. That credentials come only from the environment. That every module's table exists. That each unique, check and foreign key constraint rejects bad rows. |
-| `persistence/PostgresRestartApiIntegrationTest` | A client, policy, assets, an edge with a conflict, and a decision are written through the API. The service restarts, and everything is read back with the same API key, with clients still kept apart. |
+| `persistence/PostgresSchemaIntegrationTest` | The `postgres` profile settings. That credentials come only from the environment. That every module's table exists, including `impact_analysis`. That each unique, check and foreign key constraint rejects bad rows. |
+| `persistence/PostgresRestartApiIntegrationTest` | A client, policy, assets, an edge with a conflict, a decision and an impact analysis are written through the API. The service restarts, and everything is read back with the same API key, along with a compliance report, with clients still kept apart. |
 | `asset/AssetPersistenceRestartTest` | An asset survives a restart. The real PostgreSQL duplicate error maps to 409, and other errors do not. |
 
-They run only when `DB_URL` is set. GitHub Actions sets `DB_URL` to its PostgreSQL service container and fails the job if `AssetPersistenceRestartTest` is skipped. Locally, start PostgreSQL as described in [Run with PostgreSQL](#run-with-postgresql), set `DB_URL`, `DB_USER` and `DB_PASSWORD`, then run:
+They run only when `DB_URL` is set. GitHub Actions sets `DB_URL` to its PostgreSQL service container, so they run on every pull request (see [Continuous integration](#continuous-integration)). Locally, start PostgreSQL as described in [Run with PostgreSQL](#run-with-postgresql), set `DB_URL`, `DB_USER` and `DB_PASSWORD`, then run:
 
 ```bash
 mvn test -Dtest='Postgres*Test,AssetPersistenceRestartTest'
@@ -130,10 +133,10 @@ Run PMD on JDK 17, as CI does. On newer JDKs, PMD cannot read the JDK's class fi
 | Report | Where |
 |---|---|
 | First run, before any fixes | [`reports/static-analysis/before/`](reports/static-analysis/before/) |
-| After the fixes | [`reports/static-analysis/after/`](reports/static-analysis/after/) |
+| After the fixes (0 findings) | [`reports/static-analysis/after/`](reports/static-analysis/after/) |
 | Every finding and what was done about it | [`reports/static-analysis/triage.md`](reports/static-analysis/triage.md) |
 
-The first run found a real bug in `AssetService`. Every database insert failure was reported as 409 `DUPLICATE_ASSET_VERSION`, so on PostgreSQL an asset with a NUL character in its metadata was "already registered" even though it was never stored. The bug is fixed and covered by tests, and the after report no longer lists it.
+The first run found a real bug in `AssetService`. Every database insert failure was reported as 409 `DUPLICATE_ASSET_VERSION`, so on PostgreSQL an asset with a NUL character in its metadata was "already registered" even though it was never stored. The bug is fixed and covered by tests. The other findings in Modules C, D and E were fixed when CI started failing on any PMD finding, and the after report lists none.
 
 Rules turned off, with the reason for each:
 
@@ -209,7 +212,7 @@ psql -h localhost -U postgres -c "CREATE DATABASE licensegraph OWNER licensegrap
 
 ### Schema
 
-The schema is in [`docs/schema.sql`](docs/schema.sql): the six tables, one per module (`license_policies`, `assets`, `derivation_edge` and `derivation_edge_conflict`, `decision_audit`, `api_clients`), with their keys and unique constraints. It is generated from the entities and documents the database; the application does not run it. It can also create an empty database by hand:
+The schema is in [`docs/schema.sql`](docs/schema.sql): the seven tables (`license_policies` for A, `assets` for B, `derivation_edge`, `derivation_edge_conflict` and `impact_analysis` for C, `decision_audit` for D, `api_clients` for E), with their keys and unique constraints. It is generated from the entities and documents the database; the application does not run it. It can also create an empty database by hand:
 
 ```bash
 psql -h localhost -U licensegraph -d licensegraph -f docs/schema.sql
@@ -229,33 +232,23 @@ After changing an entity, regenerate `docs/schema.sql` in the same pull request 
 
 ## Current status
 
-Done:
+All six operations are implemented, tested and deployed, and the sample client is in `client/`.
 
-- E1: Maven Spring Boot skeleton, package layout, application config, and the shared contracts other modules code against.
-- E2: `POST /api/clients` creates an API key from a secure random source, stores only its SHA-256 hash, and returns the raw key once.
-- E3: `X-API-Key` filter. A missing key is `401 MISSING_API_KEY`. An unknown key is `401 INVALID_API_KEY`. `ClientContext` exposes the caller. Request bodies are not trusted for `clientId`.
-- E5: `GlobalExceptionHandler` maps shared exceptions to the error body below. Unexpected failures return `500` with code `INTERNAL_ERROR` and a fixed message. That code is not one of the Section 10 business codes.
-- E6: `ApiTestBase` starts the application, registers a client, and attaches `X-API-Key` for REST Assured API tests.
-- E8: unit and API tests for client registration, hashed keys, missing and invalid keys, caller identity, and error mapping.
-- B6: shared persistence setup: JPA, an in-memory H2 `test` profile (the default), a PostgreSQL `postgres` profile, and an optional Docker Compose file for local PostgreSQL (see [Database](#database)).
-- B1 through B5: asset entity and client-scoped repository, `POST /api/assets` and `GET /api/assets/{assetId}/versions/{version}` with validation (`VALIDATION_ERROR`, `INVALID_ASSET_TYPE`, `DUPLICATE_ASSET_VERSION`, `UNKNOWN_POLICY_REFERENCE`, `ASSET_NOT_FOUND`), and the `AssetLookup` implementation, with unit tests.
-- B7: `DerivationConflictChecker`, which reports upstream `derivatives` and `aiTraining` conflicts for new derivations, with unit tests.
-- B8: JaCoCo coverage report. The branch-coverage gate is 80% (see [Tests and coverage](#tests-and-coverage)).
-- B10: REST Assured API tests for the asset endpoints (`AssetApiTest`): a success case, every error code, cross-client 404, and upstream conflicts reported through `POST /api/derivations`.
-- B9: README assembled from every module's section, with the third-party code list.
-- Schema documented in [`docs/schema.sql`](docs/schema.sql).
-- Module A: versioned policy registry, intended-use rules and obligations (see [Module A: Policies](#module-a-policies)).
-- Module C: derivation recording with cycle and duplicate checks, and ancestor and descendant queries, with unit tests and REST Assured API tests in `DerivationApiTest` (see [Module C: Lineage](#module-c-lineage)).
-- Module D: intended-use decisions with blocking paths and an insert-only decision history (see [Module D: Use decisions](#module-d-use-decisions)).
-- Cross-client access returns 404 for policies, assets, lineage queries and decisions.
+First iteration (T2): Operations 1 to 4, API keys and client separation, the H2 and PostgreSQL profiles, Checkstyle and JaCoCo.
 
-Still in progress:
+Second iteration (T4):
 
-- E7: branch protection on main requires a pull request. Issue templates are not set up on the repository. The release tag is not created yet.
+- Module A: the sample client program in [`client/`](client/README.md) (`register`, `load`, `gate`, `report`, `impact`), and `policyId` limited to 100 characters.
+- Module B: PMD static analysis with a triage and before and after reports ([Static analysis](#static-analysis)), PostgreSQL integration tests for every module's tables that run in CI, `findAssetsByPolicy` for impact analysis, the asset partitions in [`docs/testing/partitions-asset.md`](docs/testing/partitions-asset.md), and the README.
+- Module C: Operation 5, impact analysis ([Operation 5](#operation-5-impact-analysis-module-c)).
+- Module D: Operation 6, the compliance report ([Operation 6](#operation-6-compliance-report-module-d)), and the policy-replacement evaluation that Operation 5 uses.
+- Module E: the Dockerfile, Cloud Run and Cloud SQL, GitHub Actions, the 80% branch-coverage gate, the multi-instance tests, and the deploy, mentor and release guides.
+
+The release is tagged `v2.0.0-t4` as described in [`docs/release.md`](docs/release.md).
 
 ## Project board
 
-Completed module work and the remaining release task are tracked on the public project [LicenseGraph — T2 First Iteration](https://github.com/users/rileytyh/projects/1).
+The first iteration was tracked on the public project [LicenseGraph — T2 First Iteration](https://github.com/users/rileytyh/projects/1). Second-iteration tasks were tracked in the team's work plan and in pull requests, not on a board.
 
 ## Client registration
 
@@ -281,21 +274,55 @@ A read or write that names another client's policy, asset, derivation, or decisi
 
 API tests register the second client through `ApiTestBase.registerAnotherClient()` and send that key with `asClient(rawKey)`.
 
-## Cloud service and CI
+## Client program
+
+[`client/`](client/README.md) is the sample client: a Java 17 command-line program, built separately with Maven. It plays the "model release CI gate" from the proposal and also uses Operations 5 and 6.
+
+```bash
+mvn -f client/pom.xml clean package
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar register --instance laptop-1 --service-url https://licensegraph-3ap32tan3a-ue.a.run.app
+```
+
+| Command | Operations |
+| --- | --- |
+| `register` | client registration |
+| `load` | 1, 2 and 3, from a JSON manifest such as [`client/demo/manifest.json`](client/demo/manifest.json) |
+| `gate` | 4. Exits with status 0 on allow (GO) and 1 on deny (NO-GO), so a CI pipeline can stop a release. |
+| `report` | 6 |
+| `impact` | 5 |
+
+Each `--instance` name keeps its own API key under `~/.licensegraph-gate/`, so two instances, on one machine or on two, are two separate clients of the service. [`client/README.md`](client/README.md) has every command and the manual end-to-end tests.
+
+## Cloud service
 
 [`docs/deploy.md`](docs/deploy.md) is the Cloud Run and Cloud SQL procedure. **Public service URL:** https://licensegraph-3ap32tan3a-ue.a.run.app
 
 That URL is Cloud Run in project `licensegraph-aswe-2026`, region `us-east1`. Revision `licensegraph-00004-4xv` was built from commit `9290610` and serves Operations 1 through 6. Register with `POST /api/clients`, then send the returned key as `X-API-Key`. Two registrations get two keys. A client cannot read another client's records. The database is Cloud SQL PostgreSQL, so a new Cloud Run revision keeps the data. A policy stored before this revision was still readable after it.
 
-[`docs/mentor-drive.md`](docs/mentor-drive.md) is the mentor path: the URL, `POST /api/clients`, and the [Postman collection](docs/postman/LicenseGraph.postman_collection.json). [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pull requests and on pushes to `main`. It uses JDK 17, runs `mvn verify` (Checkstyle, PMD, tests, and the 80% JaCoCo gate), and starts PostgreSQL 17 with `DB_URL` set. The job fails if `AssetPersistenceRestartTest` did not run. Release steps are in [`docs/release.md`](docs/release.md). Partition notes for this module are in [`docs/testing/partitions-module-e.md`](docs/testing/partitions-module-e.md). Cloud Run uses the Cloud SQL Java Connector. A local `DB_URL` stays a normal PostgreSQL JDBC URL and does not set `socketFactory`.
+[`docs/mentor-drive.md`](docs/mentor-drive.md) is the mentor path: the URL, `POST /api/clients`, and the [Postman collection](docs/postman/LicenseGraph.postman_collection.json). Release steps are in [`docs/release.md`](docs/release.md). Partition notes for Module E are in [`docs/testing/partitions-module-e.md`](docs/testing/partitions-module-e.md). Cloud Run uses the Cloud SQL Java Connector. A local `DB_URL` stays a normal PostgreSQL JDBC URL and does not set `socketFactory`.
+
+The service scales to zero when idle, so the first request after a quiet period can take 10 to 20 seconds while an instance starts.
+
+## Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and on every push to `main`. One job, `verify`, on Ubuntu:
+
+1. Starts a PostgreSQL 17 service container and sets `DB_URL`, `DB_USER` and `DB_PASSWORD` to it. The password is local to the runner, not a cloud credential.
+2. Checks out the code and sets up JDK 17 (Temurin) with the Maven cache.
+3. Checks that `pom.xml` still has the PMD plugin, the 80% coverage minimum and Checkstyle's `failOnViolation`, so the gates cannot be removed quietly.
+4. Runs `mvn -B verify`: compile, every unit, API and PostgreSQL integration test, the JaCoCo report and 80% branch-coverage check, PMD, and Checkstyle. Any failure fails the job.
+5. Fails the job if `AssetPersistenceRestartTest` was skipped, which would mean the database tests did not run.
+6. Builds the HTML reports and uploads them as the `licensegraph-ci-reports` artifact: Surefire test results, JaCoCo, Checkstyle and PMD.
+
+The check shows on every pull request. The reports from the release commit's run go in [`reports/ci/`](reports/ci/README.md).
 
 ## API routes
 
-All T2 routes are implemented. Every route requires an `X-API-Key` header except client registration.
+All routes from both iterations are implemented. Every route requires an `X-API-Key` header except client registration.
 
 | Method | Route | Module | Success |
 | --- | --- | --- | --- |
-| POST | `/api/clients` | E | 201, API key returned once (implemented) |
+| POST | `/api/clients` | E | 201, API key returned once |
 | POST | `/api/policies` | A | 201 |
 | GET | `/api/policies/{policyId}/versions` | A | 200 |
 | GET | `/api/policies/{policyId}/versions/{version}` | A | 200 |
@@ -307,14 +334,17 @@ All T2 routes are implemented. Every route requires an `X-API-Key` header except
 | POST | `/api/use-decisions` | D | 201, including a decision id |
 | GET | `/api/use-decisions/{decisionId}` | D | 200 |
 | GET | `/api/use-decisions?assetId=&version=` | D | 200 |
+| POST | `/api/impact-analyses` | C | 201, including an impact id |
+| GET | `/api/impact-analyses/{impactId}` | C | 200 |
+| GET | `/api/assets/{assetId}/versions/{version}/compliance-report` | D | 200 |
 
-Policies, assets, edges, and decisions are insert-only. Another client’s record is planned to return 404, not 403.
+Policies, assets, edges, decisions and impact analyses are insert-only. Another client’s record returns 404, not 403.
 
 ## API documentation
 
 Each module documents its endpoints below: inputs, outputs, side effects, status and error codes, call order, and correct and bad-usage examples. Client registration (Module E) is described in [Client registration](#client-registration).
 
-The usual call order for a client is: register (`POST /api/clients`), register policies, register assets that point to those policies, record derivations between assets, then check intended use.
+The usual call order for a client is: register (`POST /api/clients`), register policies, register assets that point to those policies, record derivations between assets, then check intended use. Operations 5 and 6 only read what those calls stored, so they come last. Run an impact analysis after registering a replacement policy version or when an asset is withdrawn, and request a compliance report for any registered asset.
 
 ### Module A: Policies
 
@@ -851,6 +881,191 @@ Lists every stored decision for one of the caller's asset versions, as an array 
 | `UseDecisionService.decideAndRecord(clientId, target, use)` | D's controller | the decision, saved to the history |
 | `DecisionAuditStore.findById` / `findByTarget` | D's controller | stored decisions, scoped to the client |
 
+### Operation 5: Impact analysis (Module C)
+
+Answers "if this asset is withdrawn, or this policy version is replaced, which downstream assets and stored decisions are affected?" The analysis is stored and can be read again by its id.
+
+#### `POST /api/impact-analyses`
+
+**Call order:** after the assets, derivations and decisions it should look at are stored. For `policy-replaced`, register the replacement policy version first (`POST /api/policies`).
+
+**Request body**
+
+| Field | Required | Rules |
+| --- | --- | --- |
+| `targetType` | yes | `asset` or `policy` |
+| `targetId` | yes | the asset id or policy id that changed |
+| `previousVersion` | yes | positive integer: the version in use before the change |
+| `currentVersion` | for `policy-replaced` only | positive integer, different from `previousVersion`. Must be left out for `asset-withdrawn`. |
+| `changeType` | yes | `asset-withdrawn` (with `targetType` `asset`) or `policy-replaced` (with `targetType` `policy`) |
+
+**What it does,** in this order:
+
+1. Finds where the change starts. For an asset, that is the asset version itself. For a policy, it is every one of the caller's asset versions linked to `previousVersion` of that policy (Module B's `findAssetsByPolicy`).
+2. Walks downstream from those assets through the lineage graph (Module C). Every asset reached is affected, the starting assets included, each with its shortest path back to the changed source.
+3. Reads the stored decisions for every affected asset (Module D). For `asset-withdrawn`, each one is now `no-longer-valid`. For `policy-replaced`, each one is evaluated again as if the asset used `currentVersion` instead of `previousVersion`.
+4. Lists only the decisions whose result would change, with the old and new results.
+
+**Side effects:** stores the analysis, with its request and results, under a new `impactId`. Stored decisions, assets and policies are never changed.
+
+**Success:** `201 Created`. In this example, `dataset-A:v1` uses `license-A:v1`, which forbids commercial use, and `model-C:v1` was fine-tuned from `model-B:v1`, which was trained on `dataset-A:v1`. A stored decision said `model-C:v1` may not be used commercially. `license-A:v2` allows commercial use.
+
+```http
+POST /api/impact-analyses
+X-API-Key: <your key>
+Content-Type: application/json
+
+{ "targetType": "policy", "targetId": "license-A", "previousVersion": 1,
+  "currentVersion": 2, "changeType": "policy-replaced" }
+```
+
+```json
+{
+  "impactId": "b7a1bab8-2b82-42f4-ac7c-1b81daf09590",
+  "request": { "targetType": "policy", "targetId": "license-A", "previousVersion": 1,
+               "currentVersion": 2, "changeType": "policy-replaced" },
+  "createdAt": "2026-12-07T03:51:28.398233Z",
+  "affectedCount": 3,
+  "affectedAssets": [
+    { "asset": { "assetId": "dataset-A", "version": 1 },
+      "path": [ { "assetId": "dataset-A", "version": 1 } ] },
+    { "asset": { "assetId": "model-B", "version": 1 },
+      "path": [ { "assetId": "model-B", "version": 1 }, { "assetId": "dataset-A", "version": 1 } ] },
+    { "asset": { "assetId": "model-C", "version": 1 },
+      "path": [ { "assetId": "model-C", "version": 1 }, { "assetId": "model-B", "version": 1 },
+                { "assetId": "dataset-A", "version": 1 } ] }
+  ],
+  "changedDecisions": [
+    { "decisionId": "c95f0a97-2c7b-41ea-9325-06c1218322fb",
+      "target": { "assetId": "model-C", "version": 1 },
+      "use": "commercial", "oldResult": "deny", "newResult": "allow" }
+  ]
+}
+```
+
+The same graph with `{ "targetType": "asset", "targetId": "dataset-A", "previousVersion": 1, "changeType": "asset-withdrawn" }` affects the same three assets, and the stored decision's `newResult` is `no-longer-valid`.
+
+**Errors**
+
+| Status | Code | When |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | a required field is missing, a version is not positive, `targetType` or `changeType` is not a known value, the target type and change type do not match, or `currentVersion` is missing, equal to `previousVersion`, or given for `asset-withdrawn` |
+| 404 | `ASSET_NOT_FOUND` | the asset version does not exist for the caller |
+| 404 | `POLICY_NOT_FOUND` | `previousVersion` of the policy does not exist for the caller |
+| 422 | `UNKNOWN_POLICY_REFERENCE` | `currentVersion` of the policy has not been registered |
+
+**Bad usage:** a replacement version for a withdrawn asset.
+
+```json
+{
+  "timestamp": "2026-12-07T03:51:28Z",
+  "status": 400,
+  "code": "VALIDATION_ERROR",
+  "message": "currentVersion is only allowed for policy-replaced",
+  "path": "/api/impact-analyses"
+}
+```
+
+#### `GET /api/impact-analyses/{impactId}`
+
+Reads a stored analysis, in the same shape as the `POST` response. Nothing is computed again.
+
+**Side effects:** none.
+
+**Errors**
+
+| Status | Code | When |
+| --- | --- | --- |
+| 404 | `IMPACT_NOT_FOUND` | no analysis with this id, or it belongs to another client |
+
+### Operation 6: Compliance report (Module D)
+
+Gives one structured account of where an asset version came from and what applies to it.
+
+#### `GET /api/assets/{assetId}/versions/{version}/compliance-report`
+
+**Call order:** after the asset is registered. The report is fuller once its derivations, and any decisions, are stored.
+
+**Query parameter**
+
+| Parameter | Required | Rules |
+| --- | --- | --- |
+| `includeHistory` | no | `true` returns every stored decision for the asset. `false`, the default, returns only the newest decision for each intended use. |
+
+**What it does:** reads the asset's full ancestry (Module C) and each asset's exact policy version (Modules B and A). It evaluates all five intended uses without storing any decision (Module D). It merges the obligations of every policy, keeping one entry per obligation and source with every lineage path that leads to it. It adds the stored decisions and any conflicts recorded on the lineage's edges.
+
+**Side effects:** none. No decision is stored.
+
+**Success:** `200 OK`. The response has these fields:
+
+| Field | Contents |
+| --- | --- |
+| `target` | the asset version the report is for |
+| `assets` | the asset and every ancestor, each with its type and exact policy version, sorted by id |
+| `derivations` | every edge in the ancestry, with its relation |
+| `effectiveRestrictions` | one entry per intended use (`commercial`, `redistribution`, `derivative`, `ai-training`, `internal`), each a full decision with blocking paths and obligations, as in `POST /api/use-decisions` |
+| `attributions` | each obligation once, with every path from the asset to the obligation's source |
+| `decisionHistory` | stored decisions for this asset, newest first |
+| `conflicts` | policy conflicts recorded on the lineage's derivation edges |
+
+For the example in Operation 5, before the policy was replaced:
+
+```http
+GET /api/assets/model-C/versions/1/compliance-report
+X-API-Key: <your key>
+```
+
+```json
+{
+  "target": { "assetId": "model-C", "version": 1 },
+  "assets": [
+    { "ref": { "assetId": "dataset-A", "version": 1 }, "type": "dataset",
+      "policy": { "policyId": "license-A", "version": 1 } },
+    "... model-B:v1 and model-C:v1 ..."
+  ],
+  "derivations": [
+    { "input": { "assetId": "model-B", "version": 1 },
+      "output": { "assetId": "model-C", "version": 1 }, "relation": "fine-tuned-from" },
+    { "input": { "assetId": "dataset-A", "version": 1 },
+      "output": { "assetId": "model-B", "version": 1 }, "relation": "trained-on" }
+  ],
+  "effectiveRestrictions": {
+    "commercial": { "use": "commercial", "decision": "deny", "blockingPaths": [ "..." ] },
+    "...": "redistribution, derivative, ai-training and internal"
+  },
+  "attributions": [
+    { "obligation": { "type": "attribution",
+                      "source": { "assetId": "dataset-A", "version": 1 },
+                      "policy": { "policyId": "license-A", "version": 1 } },
+      "paths": [ [ { "assetId": "model-C", "version": 1 }, { "assetId": "model-B", "version": 1 },
+                   { "assetId": "dataset-A", "version": 1 } ] ] }
+  ],
+  "decisionHistory": [ "... the stored commercial decision ..." ],
+  "conflicts": []
+}
+```
+
+**Errors**
+
+| Status | Code | When |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | `version` is not a positive integer, or `includeHistory` is not `true` or `false`; `details.field` names it |
+| 404 | `ASSET_NOT_FOUND` | the asset version does not exist for the caller, including another client's asset |
+
+**Bad usage:**
+
+```json
+{
+  "timestamp": "2026-12-07T03:51:34Z",
+  "status": 400,
+  "code": "VALIDATION_ERROR",
+  "message": "includeHistory must be true or false",
+  "path": "/api/assets/model-C/versions/1/compliance-report",
+  "details": { "field": "includeHistory" }
+}
+```
+
+
 Every error uses the same body. `details` is included only when there is something to add, such as the field that failed validation or the path of a cycle:
 
 ```json
@@ -870,9 +1085,24 @@ Every error uses the same body. `details` is included only when there is somethi
 | --- | --- |
 | 400 | `VALIDATION_ERROR`, `INVALID_INTENDED_USE`, `INVALID_POLICY_COMBINATION`, `INVALID_ASSET_TYPE` |
 | 401 | `MISSING_API_KEY`, `INVALID_API_KEY` |
-| 404 | `ASSET_NOT_FOUND`, `POLICY_NOT_FOUND`, `DECISION_NOT_FOUND` |
+| 404 | `ASSET_NOT_FOUND`, `POLICY_NOT_FOUND`, `DECISION_NOT_FOUND`, `IMPACT_NOT_FOUND` |
 | 409 | `DUPLICATE_POLICY_VERSION`, `DUPLICATE_ASSET_VERSION`, `DUPLICATE_EDGE`, `CYCLE_DETECTED` |
 | 422 | `UNKNOWN_POLICY_REFERENCE`, `UNKNOWN_INPUT_ASSET` |
+
+## Differences from the proposal
+
+The service does what the T1 proposal describes, with these differences:
+
+| Proposal | What was built | Why |
+| --- | --- | --- |
+| Gradle, with the Gradle wrapper | Maven (`pom.xml`), with no wrapper. Install Maven 3.9 or later (see [Prerequisites](#prerequisites)). | The project was set up with Maven in the first iteration and kept. The JaCoCo, Checkstyle and PMD plugins all run in `mvn verify`. |
+| Operation 1 takes an optional `metadata` field and says whether a new version was created | No policy `metadata`. Every successful `POST /api/policies` creates a new version; repeating an existing version is `409 DUPLICATE_POLICY_VERSION`. | Policies are insert-only, so "was a new version created" is always yes on success. |
+| Error codes such as `unknown_policy`, `duplicate_version`, `cycle_detected` | Upper-case codes, more specific per module: `UNKNOWN_POLICY_REFERENCE`, `DUPLICATE_ASSET_VERSION`, `DUPLICATE_POLICY_VERSION`, `CYCLE_DETECTED` and so on (see the error table above). | One shared `ErrorCode` enum across the five modules. |
+| Conflicts and obligations are stored state | Conflicts found when recording a derivation are stored with the edge they came from. Obligations are computed from the policies whenever they are needed, not stored. | Obligations follow directly from stored policy versions, so storing them would duplicate data. |
+| Operation 5 "records any re-evaluated decisions" | The impact analysis is stored, and the changed decisions are part of it. No new decision records are written, and the original decisions are never changed. | The original decisions stay as they were made, as the proposal requires, and the analysis shows what would change. |
+| Three possible client programs | One client program that combines the CI gate (`gate`) with the report (`report`, Operation 6) and impact analysis (`impact`, Operation 5) | One program shows all six operations in the demo. |
+| A relational database, PostgreSQL in deployment | Cloud SQL PostgreSQL 17 behind Cloud Run, H2 for tests. The schema comes from Hibernate (`ddl-auto: update`), with no migration tool. | See [Schema](#schema). |
+| GitHub Projects for tasks | The first iteration used a GitHub project board. The second iteration was tracked in the team's work plan and pull requests. | |
 
 ## Third-party code
 
@@ -885,7 +1115,6 @@ LicenseGraph does not copy any third-party source code into the repository. It u
 | Jackson 2.18 | JSON serialization of requests and responses | Apache 2.0 |
 | H2 Database 2.3.232 | In-memory database for the `test` profile | MPL 2.0 or EPL 1.0 |
 | PostgreSQL JDBC Driver 42.7.5 | Connecting to PostgreSQL in the `postgres` profile | BSD 2-Clause |
-| PMD 7 (through maven-pmd-plugin 3.26.0) | Static analysis (`config/pmd/ruleset.xml`) | BSD-style |
 | JUnit 5.11 | Unit and integration tests | EPL 2.0 |
 | Mockito 5.14 | Test doubles for other modules' interfaces | MIT |
 | AssertJ 3.26 | Test assertions | Apache 2.0 |
@@ -893,7 +1122,9 @@ LicenseGraph does not copy any third-party source code into the repository. It u
 | Spring Security 6.4.5 | API-key authentication filter | Apache 2.0 |
 | REST Assured 5.5.1 | API tests over HTTP | Apache 2.0 |
 | Checkstyle 9.3 (Maven Checkstyle Plugin 3.6.0) | Style checks | LGPL 2.1 |
-| PMD 7 via Maven PMD Plugin 3.26.0 | Static analysis | BSD-style / Apache 2.0 |
+| PMD 7 via Maven PMD Plugin 3.26.0 | Static analysis (`config/pmd/ruleset.xml`) | BSD-style / Apache 2.0 |
 | Cloud SQL JDBC Socket Factory 1.31.0 | JDBC connections from Cloud Run to Cloud SQL | Apache 2.0 |
+
+The client program in `client/` uses Jackson 2.18.3 (JSON) and JUnit 5.11.4 (tests), and the Maven Shade Plugin 3.6.0 to build a single runnable JAR. The GitHub Actions workflow uses the `actions/checkout`, `actions/setup-java` and `actions/upload-artifact` actions (MIT) and the `postgres:17` Docker image (PostgreSQL License). The service image is built from the `maven:3.9.9-eclipse-temurin-17` and `eclipse-temurin:17-jre-jammy` images.
 
 Code written with AI assistance is marked with an `AI-assisted:` comment in the source files, as described in [`AI_Documentation.md`](AI_Documentation.md).
