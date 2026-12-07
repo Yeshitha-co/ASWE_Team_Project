@@ -4,6 +4,40 @@ LicenseGraph records versioned license policies and assets, stores how assets we
 
 This repository is the second iteration (T4). It implements all six operations from the proposal: register a policy, register an asset, record a derivation, check intended use, impact analysis (Operation 5), and the lineage and compliance report (Operation 6). The sample client program is in [`client/`](client/README.md), and the service runs on Google Cloud Run (see [Cloud service](#cloud-service)).
 
+## Contents
+
+- [Tech stack](#tech-stack)
+- [Modules](#modules)
+- [Package structure](#package-structure)
+- [Prerequisites](#prerequisites)
+- [Build and run](#build-and-run)
+- [Tests and coverage](#tests-and-coverage)
+  - [Database integration tests (PostgreSQL)](#database-integration-tests-postgresql)
+- [Style checks](#style-checks)
+- [Static analysis](#static-analysis)
+- [Database](#database)
+  - [Run with PostgreSQL](#run-with-postgresql)
+  - [Schema](#schema)
+- [Current status](#current-status)
+- [Project board](#project-board)
+- [Client registration](#client-registration)
+- [Multiple client instances](#multiple-client-instances)
+- [Client program](#client-program)
+- [Cloud service](#cloud-service)
+- [Continuous integration](#continuous-integration)
+- [API routes](#api-routes)
+- [API documentation](#api-documentation)
+  - [Module A: Policies](#module-a-policies)
+  - [Module B: Assets](#module-b-assets)
+  - [Module C: Lineage](#module-c-lineage)
+  - [Module D: Use decisions](#module-d-use-decisions)
+  - [Operation 5: Impact analysis (Module C)](#operation-5-impact-analysis-module-c)
+  - [Operation 6: Compliance report (Module D)](#operation-6-compliance-report-module-d)
+  - [Error format](#error-format)
+  - [Interfaces between modules](#interfaces-between-modules)
+- [Differences from the proposal](#differences-from-the-proposal)
+- [Third-party code](#third-party-code)
+
 ## Tech stack
 
 - Java 17
@@ -219,16 +253,6 @@ psql -h localhost -U licensegraph -d licensegraph -f docs/schema.sql
 ```
 
 We do not use versioned migrations such as Flyway. The T2 plan listed them for Iteration 2, but every schema change in T4 only adds tables or columns, which Hibernate's `update` mode applies at startup without touching existing data. Keeping one source of truth (the entities) avoids keeping SQL migrations and entities in step by hand. The Flyway dependency was removed.
-
-### Adding tables (all modules)
-
-Hibernate builds the tables from the `@Entity` classes at startup, so a module only writes its entity and repository, with no SQL:
-
-- Put the entity anywhere under `com.licensegraph` and Spring finds it automatically.
-- Store the owning client in a `clientId` column and include it in every query, so another client's records return 404.
-- H2 uses `ddl-auto: create-drop` (clean tables on every run). PostgreSQL uses `ddl-auto: update` (adds missing tables and columns but never renames or removes them). After renaming or removing a field, reset your local database as shown above.
-
-After changing an entity, regenerate `docs/schema.sql` in the same pull request so it stays accurate.
 
 ## Current status
 
@@ -495,15 +519,6 @@ Policies also add obligations, which never change ALLOW or DENY:
 
 Each obligation names its type, the asset it comes from and that asset's policy version. When obligations from several assets are merged, each type is kept once per source asset, sorted by asset and then type.
 
-#### Interfaces for other modules
-
-| Interface | Used by | Purpose |
-| --- | --- | --- |
-| `PolicyLookup.findPolicy(clientId, ref)` | B, D | the policy version's fields, or empty if it is missing or another client's |
-| `PolicyRules.check(policy, use)` | D | allowed or blocked for one intended use, with the blocking field |
-| `PolicyRules.obligations(source, policy)` | D | the obligations one policy adds for one asset |
-| `PolicyRules.mergeObligations(all)` | D | obligations from many assets, without duplicates and in a fixed order |
-
 ### Module B: Assets
 
 Stores immutable, versioned assets (datasets, models, code and derived datasets). Each asset version is linked to one exact policy version and owned by the client that registered it. Module B also checks new derivations for upstream policy conflicts, which Module C reports in its derivation response.
@@ -638,14 +653,6 @@ Each conflict names the asset, the policy version and the field. An asset reache
 
 Example: if `license-A:v1` had `derivatives=false`, recording Model-B as trained on Dataset-A stores the edge and returns one conflict naming `dataset-A:v1`, `license-A:v1` and `derivatives`. The same conflict is found further down the chain too: deriving Model-D from Model-C reports it again, because Dataset-A is among Model-C's ancestors.
 
-#### Interfaces for other modules
-
-| Interface | Used by | Purpose |
-| --- | --- | --- |
-| `AssetLookup.findAsset(clientId, ref)` | C, D | the asset's type and exact policy version, or empty if missing or another client's |
-| `AssetLookup.findAssetsByPolicy(clientId, policy)` | Iteration 2 impact analysis | every asset version of the caller linked to an exact policy version |
-| `DerivationConflictChecker.check(clientId, inputs, upstreamByInput)` | C | upstream policy conflicts for a new derivation |
-
 ### Module C: Lineage
 
 Records which asset versions were derived from which, keeps the graph free of cycles, and answers ancestry and descendant questions. Edges are stored from input to output and belong to the client that recorded them.
@@ -759,13 +766,6 @@ X-API-Key: <your key>
 | --- | --- | --- |
 | 404 | `ASSET_NOT_FOUND` | the asset version does not exist, belongs to another client, or is not a positive integer |
 
-#### Interfaces for other modules
-
-| Interface | Used by | Purpose |
-| --- | --- | --- |
-| `LineageQueryService.findAncestors(clientId, target)` | D | the asset and all of its ancestors, with edges |
-| `LineageQueryService.findDescendants(clientId, source)` | Iteration 2 impact analysis | the asset and everything derived from it |
-
 ### Module D: Use decisions
 
 Decides whether an asset version may be used for a purpose by checking the policy of the asset and of every ancestor, explains each block with a lineage path, and keeps an insert-only history of decisions.
@@ -872,14 +872,6 @@ Lists every stored decision for one of the caller's asset versions, as an array 
 | Status | Code | When |
 | --- | --- | --- |
 | 400 | `VALIDATION_ERROR` | `assetId` or `version` is missing, or `version` is not a positive integer; `details.field` names it |
-
-#### Interfaces for other modules
-
-| Interface | Used by | Purpose |
-| --- | --- | --- |
-| `UseDecisionService.evaluate(clientId, target, use)` | Iteration 2 impact analysis | the decision without saving it |
-| `UseDecisionService.decideAndRecord(clientId, target, use)` | D's controller | the decision, saved to the history |
-| `DecisionAuditStore.findById` / `findByTarget` | D's controller | stored decisions, scoped to the client |
 
 ### Operation 5: Impact analysis (Module C)
 
@@ -1024,10 +1016,9 @@ X-API-Key: <your key>
     "... model-B:v1 and model-C:v1 ..."
   ],
   "derivations": [
-    { "input": { "assetId": "model-B", "version": 1 },
-      "output": { "assetId": "model-C", "version": 1 }, "relation": "fine-tuned-from" },
     { "input": { "assetId": "dataset-A", "version": 1 },
-      "output": { "assetId": "model-B", "version": 1 }, "relation": "trained-on" }
+      "output": { "assetId": "model-B", "version": 1 }, "relation": "trained-on" },
+    "... model-B:v1 to model-C:v1, fine-tuned-from ..."
   ],
   "effectiveRestrictions": {
     "commercial": { "use": "commercial", "decision": "deny", "blockingPaths": [ "..." ] },
@@ -1065,6 +1056,7 @@ X-API-Key: <your key>
 }
 ```
 
+### Error format
 
 Every error uses the same body. `details` is included only when there is something to add, such as the field that failed validation or the path of a cycle:
 
@@ -1088,6 +1080,22 @@ Every error uses the same body. `details` is included only when there is somethi
 | 404 | `ASSET_NOT_FOUND`, `POLICY_NOT_FOUND`, `DECISION_NOT_FOUND`, `IMPACT_NOT_FOUND` |
 | 409 | `DUPLICATE_POLICY_VERSION`, `DUPLICATE_ASSET_VERSION`, `DUPLICATE_EDGE`, `CYCLE_DETECTED` |
 | 422 | `UNKNOWN_POLICY_REFERENCE`, `UNKNOWN_INPUT_ASSET` |
+
+### Interfaces between modules
+
+Modules call each other through these Java interfaces, never through each other's tables. Each lookup takes the caller's client id, so another client's records come back empty.
+
+| Interface | Owner | Used by | Purpose |
+| --- | --- | --- | --- |
+| `PolicyLookup.findPolicy` | A | B, C (Operation 5), D | one policy version's fields |
+| `PolicyRules.check` / `obligations` / `mergeObligations` | A | D | allowed or blocked for one use, and the obligations, merged without duplicates |
+| `AssetLookup.findAsset` | B | C, D | an asset version's type and exact policy version |
+| `AssetLookup.findAssetsByPolicy` | B | C (Operation 5) | every asset version linked to an exact policy version |
+| `DerivationConflictChecker.check` | B | C | upstream policy conflicts for a new derivation |
+| `LineageQueryService.findAncestors` / `findDescendants` | C | D, C (Operation 5) | an asset with all its ancestors or descendants, with edges |
+| `UseDecisionService.evaluate` / `decideAndRecord` | D | D | a decision, without or with saving it |
+| `UseDecisionService.evaluateWithReplacements` | D | C (Operation 5) | a decision as if some assets used a different policy version, without saving it |
+| `DecisionAuditStore.findByTarget` | D | C (Operation 5), D | the stored decisions for an asset version |
 
 ## Differences from the proposal
 
