@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 /**
  * AI-assisted: Contains the fields and validation rules for creating a license policy.
@@ -19,9 +20,10 @@ import jakarta.validation.constraints.Pattern;
  * @param shareAlike whether derivative works must use the same license
  *
  */
-<span class="fc" id="L22">public record CreatePolicyRequest(</span>
+<span class="fc" id="L23">public record CreatePolicyRequest(</span>
 
         @NotBlank
+        @Size(max = 100)
         @Pattern(regexp = &quot;^[a-zA-Z0-9._-]+$&quot;)
         String policyId,
 

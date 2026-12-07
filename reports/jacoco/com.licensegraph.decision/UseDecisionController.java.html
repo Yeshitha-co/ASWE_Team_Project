@@ -185,12 +185,14 @@ public class UseDecisionController {
         try {
 <span class="fc" id="L186">            return IntendedUse.fromJson(value);</span>
 <span class="fc" id="L187">        } catch (IllegalArgumentException ex) {</span>
-<span class="fc" id="L188">            throw new BadRequestException(</span>
+<span class="fc" id="L188">            BadRequestException invalid = new BadRequestException(</span>
                     ErrorCode.INVALID_INTENDED_USE,
                     &quot;Unknown intended use: &quot; + value
                             + &quot; (expected commercial, redistribution, derivative, ai-training&quot;
                             + &quot; or internal)&quot;,
 <span class="fc" id="L193">                    Map.of(&quot;field&quot;, &quot;intendedUse&quot;));</span>
+<span class="fc" id="L194">            invalid.initCause(ex);</span>
+<span class="fc" id="L195">            throw invalid;</span>
         }
     }
 
@@ -204,10 +206,10 @@ public class UseDecisionController {
     private static BadRequestException validationError(
             String message, String field) {
 
-<span class="fc" id="L207">        return new BadRequestException(</span>
+<span class="fc" id="L209">        return new BadRequestException(</span>
                 ErrorCode.VALIDATION_ERROR,
                 message,
-<span class="fc" id="L210">                Map.of(&quot;field&quot;, field));</span>
+<span class="fc" id="L212">                Map.of(&quot;field&quot;, field));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

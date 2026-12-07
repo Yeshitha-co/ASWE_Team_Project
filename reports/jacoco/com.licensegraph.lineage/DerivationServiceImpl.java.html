@@ -181,12 +181,12 @@ public class DerivationServiceImpl implements DerivationService {
      */
     private List&lt;AssetRef&gt; buildPath(AssetRef output, AssetRef found,
                                      Map&lt;AssetRef, AssetRef&gt; reachedFrom) {
-<span class="fc" id="L184">        LinkedList&lt;AssetRef&gt; path = new LinkedList&lt;&gt;();</span>
+<span class="fc" id="L184">        Deque&lt;AssetRef&gt; path = new LinkedList&lt;&gt;();</span>
 <span class="fc bfc" id="L185" title="All 2 branches covered.">        for (AssetRef node = found; node != null; node = reachedFrom.get(node)) {</span>
 <span class="fc" id="L186">            path.addFirst(node);</span>
         }
 <span class="fc" id="L188">        path.addFirst(output);</span>
-<span class="fc" id="L189">        return path;</span>
+<span class="fc" id="L189">        return List.copyOf(path);</span>
     }
 
     /**

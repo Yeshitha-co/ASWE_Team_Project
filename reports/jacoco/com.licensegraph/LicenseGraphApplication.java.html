@@ -8,12 +8,14 @@ import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServic
  * LicenseGraph Spring Boot entry point.
  *
  * &lt;p&gt;The generated in-memory user is disabled. Callers authenticate with an API key.
+ * Spring instantiates this class, so it is not a utility class.
  */
+@SuppressWarnings(&quot;PMD.UseUtilityClass&quot;)
 @SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
-<span class="fc" id="L13">public class LicenseGraphApplication {</span>
+<span class="fc" id="L15">public class LicenseGraphApplication {</span>
 
     public static void main(String[] args) {
-<span class="nc" id="L16">        SpringApplication.run(LicenseGraphApplication.class, args);</span>
-<span class="nc" id="L17">    }</span>
+<span class="nc" id="L18">        SpringApplication.run(LicenseGraphApplication.class, args);</span>
+<span class="nc" id="L19">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

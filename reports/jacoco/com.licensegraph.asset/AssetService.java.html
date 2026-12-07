@@ -9,6 +9,7 @@ import com.licensegraph.common.exception.ErrorCode;
 import com.licensegraph.common.exception.NotFoundException;
 import com.licensegraph.common.exception.UnprocessableEntityException;
 import com.licensegraph.policy.PolicyLookup;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -29,17 +30,17 @@ public class AssetService {
      * Ids appear in URL paths and in printed names like {@code dataset-A:v1}, so '/', ':' and
      * spaces are not allowed.
      */
-<span class="fc" id="L32">    private static final Pattern ID_PATTERN = Pattern.compile(&quot;[A-Za-z0-9._-]{1,255}&quot;);</span>
+<span class="fc" id="L33">    private static final Pattern ID_PATTERN = Pattern.compile(&quot;[A-Za-z0-9._-]{1,255}&quot;);</span>
 
     static final int MAX_METADATA_LENGTH = 2000;
 
     private final AssetRepository repository;
     private final PolicyLookup policyLookup;
 
-<span class="fc" id="L39">    AssetService(AssetRepository repository, PolicyLookup policyLookup) {</span>
-<span class="fc" id="L40">        this.repository = repository;</span>
-<span class="fc" id="L41">        this.policyLookup = policyLookup;</span>
-<span class="fc" id="L42">    }</span>
+<span class="fc" id="L40">    AssetService(AssetRepository repository, PolicyLookup policyLookup) {</span>
+<span class="fc" id="L41">        this.repository = repository;</span>
+<span class="fc" id="L42">        this.policyLookup = policyLookup;</span>
+<span class="fc" id="L43">    }</span>
 
     /**
      * Registers a new asset version for the caller.
@@ -54,41 +55,73 @@ public class AssetService {
      */
     @Transactional
     public AssetResponse register(String clientId, RegisterAssetRequest request) {
-<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (request == null) {</span>
-<span class="fc" id="L58">            throw validationError(&quot;Request body is required&quot;, &quot;body&quot;);</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (request == null) {</span>
+<span class="fc" id="L59">            throw validationError(&quot;Request body is required&quot;, &quot;body&quot;);</span>
         }
-<span class="fc" id="L60">        String assetId = requireId(&quot;assetId&quot;, request.assetId());</span>
-<span class="fc" id="L61">        int version = requirePositive(&quot;version&quot;, request.version());</span>
-<span class="pc bpc" id="L62" title="1 of 4 branches missed.">        if (request.type() == null || request.type().isBlank()) {</span>
-<span class="fc" id="L63">            throw validationError(&quot;type is required&quot;, &quot;type&quot;);</span>
+<span class="fc" id="L61">        final String assetId = requireId(&quot;assetId&quot;, request.assetId());</span>
+<span class="fc" id="L62">        final int version = requirePositive(&quot;version&quot;, request.version());</span>
+<span class="fc bfc" id="L63" title="All 4 branches covered.">        if (request.type() == null || request.type().isBlank()) {</span>
+<span class="fc" id="L64">            throw validationError(&quot;type is required&quot;, &quot;type&quot;);</span>
         }
-<span class="fc" id="L65">        String policyId = requireId(&quot;policyId&quot;, request.policyId());</span>
-<span class="fc" id="L66">        int policyVersion = requirePositive(&quot;policyVersion&quot;, request.policyVersion());</span>
-<span class="fc bfc" id="L67" title="All 4 branches covered.">        if (request.metadata() != null &amp;&amp; request.metadata().length() &gt; MAX_METADATA_LENGTH) {</span>
-<span class="fc" id="L68">            throw validationError(</span>
+<span class="fc" id="L66">        String policyId = requireId(&quot;policyId&quot;, request.policyId());</span>
+<span class="fc" id="L67">        int policyVersion = requirePositive(&quot;policyVersion&quot;, request.policyVersion());</span>
+<span class="fc bfc" id="L68" title="All 4 branches covered.">        if (request.metadata() != null &amp;&amp; request.metadata().length() &gt; MAX_METADATA_LENGTH) {</span>
+<span class="fc" id="L69">            throw validationError(</span>
                     &quot;metadata must be at most &quot; + MAX_METADATA_LENGTH + &quot; characters&quot;, &quot;metadata&quot;);
         }
-<span class="fc" id="L71">        AssetType type = parseType(request.type());</span>
-
-<span class="fc" id="L73">        AssetRef ref = new AssetRef(assetId, version);</span>
-<span class="fc" id="L74">        PolicyRef policy = new PolicyRef(policyId, policyVersion);</span>
-
-<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (repository.existsByClientIdAndAssetIdAndVersion(clientId, assetId, version)) {</span>
-<span class="fc" id="L77">            throw ConflictException.duplicateAssetVersion(ref.toString());</span>
+        // PostgreSQL text columns cannot hold the NUL character, while H2 can. Rejecting it here
+        // keeps both databases consistent and stops the insert failing further down.
+<span class="fc bfc" id="L74" title="All 4 branches covered.">        if (request.metadata() != null &amp;&amp; request.metadata().indexOf('\u0000') &gt;= 0) {</span>
+<span class="fc" id="L75">            throw validationError(&quot;metadata must not contain the NUL character&quot;, &quot;metadata&quot;);</span>
         }
-<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (policyLookup.findPolicy(clientId, policy).isEmpty()) {</span>
-<span class="fc" id="L80">            throw UnprocessableEntityException.unknownPolicy(policy.toString());</span>
+<span class="fc" id="L77">        AssetType type = parseType(request.type());</span>
+
+<span class="fc" id="L79">        AssetRef ref = new AssetRef(assetId, version);</span>
+<span class="fc" id="L80">        PolicyRef policy = new PolicyRef(policyId, policyVersion);</span>
+
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (repository.existsByClientIdAndAssetIdAndVersion(clientId, assetId, version)) {</span>
+<span class="fc" id="L83">            throw ConflictException.duplicateAssetVersion(ref.toString());</span>
+        }
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (policyLookup.findPolicy(clientId, policy).isEmpty()) {</span>
+<span class="fc" id="L86">            throw UnprocessableEntityException.unknownPolicy(policy.toString());</span>
         }
 
         try {
-<span class="fc" id="L84">            Asset saved = repository.saveAndFlush(</span>
-<span class="fc" id="L85">                    new Asset(clientId, ref, type, policy, request.metadata()));</span>
-<span class="fc" id="L86">            return AssetResponse.from(saved);</span>
-<span class="fc" id="L87">        } catch (DataIntegrityViolationException ex) {</span>
+<span class="fc" id="L90">            Asset saved = repository.saveAndFlush(</span>
+<span class="fc" id="L91">                    new Asset(clientId, ref, type, policy, request.metadata()));</span>
+<span class="fc" id="L92">            return AssetResponse.from(saved);</span>
+<span class="fc" id="L93">        } catch (DataIntegrityViolationException ex) {</span>
             // Two identical requests at the same moment: both passed the exists check, and the
             // unique constraint on (client_id, asset_id, version) rejected the second insert.
-<span class="fc" id="L90">            throw ConflictException.duplicateAssetVersion(ref.toString());</span>
+            // Any other integrity failure is not a duplicate, so it is rethrown (500, logged)
+            // instead of being reported as 409. The original error is kept as the cause.
+<span class="fc bfc" id="L98" title="All 2 branches covered.">            if (!violatesUniqueVersion(ex)) {</span>
+<span class="fc" id="L99">                throw ex;</span>
+            }
+<span class="fc" id="L101">            ConflictException conflict = ConflictException.duplicateAssetVersion(ref.toString());</span>
+<span class="fc" id="L102">            conflict.initCause(ex);</span>
+<span class="fc" id="L103">            throw conflict;</span>
         }
+    }
+
+    /**
+     * AI-assisted: Whether the failed insert broke the (client, asset, version) unique constraint.
+     *
+     * &lt;p&gt;The constraint name appears in the database error on both H2 (upper case, with a suffix)
+     * and PostgreSQL, so the check is a case-insensitive search of the error messages.
+     *
+     * @param ex the error from the insert
+     * @return true if the duplicate-version constraint was violated
+     */
+    static boolean violatesUniqueVersion(DataIntegrityViolationException ex) {
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        for (Throwable cause = ex; cause != null; cause = cause.getCause()) {</span>
+<span class="fc" id="L118">            String message = cause.getMessage();</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">            if (message != null &amp;&amp; message.toLowerCase(Locale.ROOT)</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">                    .contains(Asset.UNIQUE_VERSION_CONSTRAINT)) {</span>
+<span class="fc" id="L121">                return true;</span>
+            }
+        }
+<span class="fc" id="L124">        return false;</span>
     }
 
     /**
@@ -99,49 +132,51 @@ public class AssetService {
      */
     @Transactional(readOnly = true)
     public AssetResponse get(String clientId, String assetId, int version) {
-<span class="fc" id="L102">        String name = assetId + &quot;:v&quot; + version;</span>
-<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (version &lt; 1) {</span>
-<span class="fc" id="L104">            throw NotFoundException.asset(name);</span>
+<span class="fc" id="L135">        String name = assetId + &quot;:v&quot; + version;</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">        if (version &lt; 1) {</span>
+<span class="fc" id="L137">            throw NotFoundException.asset(name);</span>
         }
-<span class="fc" id="L106">        return repository.findByClientIdAndAssetIdAndVersion(clientId, assetId, version)</span>
-<span class="fc" id="L107">                .map(AssetResponse::from)</span>
-<span class="fc" id="L108">                .orElseThrow(() -&gt; NotFoundException.asset(name));</span>
+<span class="fc" id="L139">        return repository.findByClientIdAndAssetIdAndVersion(clientId, assetId, version)</span>
+<span class="fc" id="L140">                .map(AssetResponse::from)</span>
+<span class="fc" id="L141">                .orElseThrow(() -&gt; NotFoundException.asset(name));</span>
     }
 
     private static String requireId(String field, String value) {
-<span class="fc bfc" id="L112" title="All 4 branches covered.">        if (value == null || value.isBlank()) {</span>
-<span class="fc" id="L113">            throw validationError(field + &quot; is required&quot;, field);</span>
+<span class="fc bfc" id="L145" title="All 4 branches covered.">        if (value == null || value.isBlank()) {</span>
+<span class="fc" id="L146">            throw validationError(field + &quot; is required&quot;, field);</span>
         }
-<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (!ID_PATTERN.matcher(value).matches()) {</span>
-<span class="fc" id="L116">            throw validationError(</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        if (!ID_PATTERN.matcher(value).matches()) {</span>
+<span class="fc" id="L149">            throw validationError(</span>
                     field + &quot; must be 1-255 characters of letters, digits, '.', '_' or '-'&quot;, field);
         }
-<span class="fc" id="L119">        return value;</span>
+<span class="fc" id="L152">        return value;</span>
     }
 
     private static int requirePositive(String field, Integer value) {
-<span class="fc bfc" id="L123" title="All 2 branches covered.">        if (value == null) {</span>
-<span class="fc" id="L124">            throw validationError(field + &quot; is required&quot;, field);</span>
+<span class="fc bfc" id="L156" title="All 2 branches covered.">        if (value == null) {</span>
+<span class="fc" id="L157">            throw validationError(field + &quot; is required&quot;, field);</span>
         }
-<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (value &lt; 1) {</span>
-<span class="fc" id="L127">            throw validationError(field + &quot; must be a positive integer&quot;, field);</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        if (value &lt; 1) {</span>
+<span class="fc" id="L160">            throw validationError(field + &quot; must be a positive integer&quot;, field);</span>
         }
-<span class="fc" id="L129">        return value;</span>
+<span class="fc" id="L162">        return value;</span>
     }
 
     private static AssetType parseType(String value) {
         try {
-<span class="fc" id="L134">            return AssetType.fromJson(value);</span>
-<span class="fc" id="L135">        } catch (IllegalArgumentException ex) {</span>
-<span class="fc" id="L136">            throw new BadRequestException(ErrorCode.INVALID_ASSET_TYPE,</span>
+<span class="fc" id="L167">            return AssetType.fromJson(value);</span>
+<span class="fc" id="L168">        } catch (IllegalArgumentException ex) {</span>
+<span class="fc" id="L169">            BadRequestException invalid = new BadRequestException(ErrorCode.INVALID_ASSET_TYPE,</span>
                     &quot;Unknown asset type: &quot; + value
                             + &quot; (expected dataset, model, code or derived-dataset)&quot;,
-<span class="fc" id="L139">                    Map.of(&quot;field&quot;, &quot;type&quot;));</span>
+<span class="fc" id="L172">                    Map.of(&quot;field&quot;, &quot;type&quot;));</span>
+<span class="fc" id="L173">            invalid.initCause(ex);</span>
+<span class="fc" id="L174">            throw invalid;</span>
         }
     }
 
     private static BadRequestException validationError(String message, String field) {
-<span class="fc" id="L144">        return new BadRequestException(ErrorCode.VALIDATION_ERROR, message, Map.of(&quot;field&quot;, field));</span>
+<span class="fc" id="L179">        return new BadRequestException(ErrorCode.VALIDATION_ERROR, message, Map.of(&quot;field&quot;, field));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

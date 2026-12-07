@@ -5,25 +5,27 @@
  */
 public class UnprocessableEntityException extends ApiException {
 
+    private static final long serialVersionUID = 1L;
+
     public UnprocessableEntityException(ErrorCode code, String message) {
-<span class="fc" id="L9">        super(require422(code), message);</span>
-<span class="fc" id="L10">    }</span>
+<span class="fc" id="L11">        super(require422(code), message);</span>
+<span class="fc" id="L12">    }</span>
 
     public static UnprocessableEntityException unknownPolicy(String policyName) {
-<span class="fc" id="L13">        return new UnprocessableEntityException(</span>
+<span class="fc" id="L15">        return new UnprocessableEntityException(</span>
                 ErrorCode.UNKNOWN_POLICY_REFERENCE, &quot;Unknown policy reference: &quot; + policyName);
     }
 
     public static UnprocessableEntityException unknownInputAsset(String assetName) {
-<span class="nc" id="L18">        return new UnprocessableEntityException(</span>
+<span class="nc" id="L20">        return new UnprocessableEntityException(</span>
                 ErrorCode.UNKNOWN_INPUT_ASSET, &quot;Unknown input asset: &quot; + assetName);
     }
 
     private static ErrorCode require422(ErrorCode code) {
-<span class="pc bpc" id="L23" title="1 of 2 branches missed.">        if (code.status() != 422) {</span>
-<span class="nc" id="L24">            throw new IllegalArgumentException(code + &quot; is not a 422 code&quot;);</span>
+<span class="pc bpc" id="L25" title="1 of 2 branches missed.">        if (code.status() != 422) {</span>
+<span class="nc" id="L26">            throw new IllegalArgumentException(code + &quot; is not a 422 code&quot;);</span>
         }
-<span class="fc" id="L26">        return code;</span>
+<span class="fc" id="L28">        return code;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -7,19 +7,21 @@ import java.util.Map;
  */
 public class BadRequestException extends ApiException {
 
+    private static final long serialVersionUID = 1L;
+
     public BadRequestException(ErrorCode code, String message) {
-<span class="fc" id="L11">        this(code, message, Map.of());</span>
-<span class="fc" id="L12">    }</span>
+<span class="fc" id="L13">        this(code, message, Map.of());</span>
+<span class="fc" id="L14">    }</span>
 
     public BadRequestException(ErrorCode code, String message, Map&lt;String, Object&gt; details) {
-<span class="fc" id="L15">        super(requireStatus(code, 400), message, details);</span>
-<span class="fc" id="L16">    }</span>
+<span class="fc" id="L17">        super(requireStatus(code, 400), message, details);</span>
+<span class="fc" id="L18">    }</span>
 
     private static ErrorCode requireStatus(ErrorCode code, int status) {
-<span class="pc bpc" id="L19" title="1 of 2 branches missed.">        if (code.status() != status) {</span>
-<span class="nc" id="L20">            throw new IllegalArgumentException(code + &quot; is not a &quot; + status + &quot; code&quot;);</span>
+<span class="pc bpc" id="L21" title="1 of 2 branches missed.">        if (code.status() != status) {</span>
+<span class="nc" id="L22">            throw new IllegalArgumentException(code + &quot; is not a &quot; + status + &quot; code&quot;);</span>
         }
-<span class="fc" id="L22">        return code;</span>
+<span class="fc" id="L24">        return code;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
