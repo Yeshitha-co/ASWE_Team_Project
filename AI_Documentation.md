@@ -55,14 +55,14 @@ The table below records token usage for both tools during the project developmen
 | AI tool | Total token usage |
 |---|---|
 | ChatGPT | ~730K |
-| Claude | ~887K |
-| **Combined total** | ~1617K |
+| Claude | ~1119K |
+| **Combined total** | ~1849K |
 
 ### Usage by team member
 
 | Team member | Module | AI tool | Token usage |
 |---|---|---|---|
-| Abhishek Saxena | B. Asset Registry, Persistence and Conflict Checks | Claude | ~217K |
+| Abhishek Saxena | B. Asset Registry, Persistence and Conflict Checks | Claude | ~449K |
 | Progga Paromita Dutta | D. Use Decisions and Audit Log | ChatGPT (OpenAI) | ~370K |
 | Srishti Singh | C. Lineage Graph Engine | Claude | ~470K |
 | Yeshitha Bhuvanesh | A. Policy Registry and Use Rules | ChatGPT (OpenAI) | ~360K |
