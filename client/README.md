@@ -319,7 +319,7 @@ Then request a compliance report using the second instance:
 java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar report --instance test-client --asset Load-Model-C:1
 ```
 
-**Expected result:** The client uses the credentials saved for test-client, separately from those saved for demo-client. Since the sample manifest was loaded only under demo-client, the second client should not be able to retrieve demo-client's asset report. Verify that the service rejects the request or reports the asset as not found, consistent with the backend's client-isolation behavior.
+**Expected result:** `test-client` requests the compliance report for `Load-Model-C:1`, which was loaded by `demo-client`. The service responds with HTTP `404` and error code `ASSET_NOT_FOUND`. The client prints that code and exits with code `1`. It does not return `403`, and it does not print `demo-client`'s report.
 
 For the full multi-instance requirement, repeat the test from two different machines and verify that both clients can use the service concurrently.
 
@@ -343,13 +343,22 @@ java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar report --in
 
 ### Test 8: Policy replacement impact analysis
 
-**Prerequisite:** The sample manifest creates only version 1 of load-license-C. Before running this test, register version 2 of that policy for the same client. The previous and current policy versions must both exist in the backend.
+**Prerequisite:** The sample manifest creates only version 1 of `load-license-C`, with `redistribution` set to `false`. The client has no command that posts one policy version, so register version 2 with `POST /api/policies` before the impact command. Use the `apiKey` saved for `demo-client` in `~/.licensegraph-gate/demo-client.properties`. Version 2 keeps the other permissions from version 1 and sets `redistribution` to `true`.
+
+```powershell
+curl.exe -sS -D - -X POST "$env:SERVICE_BASE_URL/api/policies" `
+  -H "Content-Type: application/json" `
+  -H "X-API-Key: <demo-client apiKey>" `
+  -d "{\"policyId\":\"load-license-C\",\"version\":2,\"commercialUse\":true,\"redistribution\":true,\"derivatives\":true,\"aiTraining\":true,\"attributionRequired\":false,\"shareAlike\":false}"
+```
+
+Expect HTTP `201`. Then run:
 
 ```powershell
 java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar impact --instance demo-client --policy load-license-C:1 --current-version 2
 ```
 
-**Expected result:** If both policy versions exist and the request is valid, the client submits the impact analysis and displays the returned impact ID, affected-asset count, and analysis JSON.
+**Expected result:** The analysis reports `affectedCount` `1`, and the affected asset is `Load-Model-C` version 1. `Load-Model-C` is the only asset on `load-license-C`, and nothing is derived from it. The Test 3 redistribution decision appears in `changedDecisions` with `oldResult` `deny` and `newResult` `allow`: version 2 allows redistribution, and the ancestor policies already allow it. The stored decision stays `DENY`. This is the result the service implementation and `ImpactAnalysisApiTest.policyReplacedTurnsStoredDenyIntoAllow` describe. It has not been confirmed by running this checklist on Cloud Run.
 
 ### Test 9: Asset withdrawal impact analysis
 
@@ -357,10 +366,9 @@ java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar impact --in
 java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar impact --instance demo-client --asset Load-Model-C:1
 ```
 
-**Expected result:** If the asset version exists and the request is valid, the client submits the impact analysis and displays the returned impact ID, affected-asset count, and analysis JSON.
+**Expected result:** The analysis reports `affectedCount` `1`, and the affected asset is `Load-Model-C` version 1. The Test 3 redistribution decision appears in `changedDecisions` with `oldResult` `deny` and `newResult` `no-longer-valid`. Withdrawing an asset marks each stored decision on an affected asset `no-longer-valid`, and `Load-Model-C` has no downstream assets. The stored decision stays `DENY`. This matches `ImpactAnalysisApiTest.assetWithNoDescendantsAffectsOnlyItself` and the withdrawal case in that class. It has not been confirmed by running this checklist on Cloud Run.
 
-
-Note that these are real service tests: the policy replacement test requires version 2 of that policy to exist. A locally mocked client test passing does not guarantee the deployed backend will accept the request.
+The policy replacement test requires version 2 of that policy to exist. A locally mocked client test passing does not guarantee the deployed backend will accept the request.
 
 ## Troubleshooting
 
