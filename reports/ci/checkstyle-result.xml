@@ -248,6 +248,8 @@
 </file>
 <file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/policy/PolicyLookupImplTest.java">
 </file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/policy/PolicyApiTest.java">
+</file>
 <file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/policy/PolicyServiceImplTest.java">
 </file>
 <file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/policy/PolicyRulesImplTest.java">
@@ -273,6 +275,8 @@
 <file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/impact/ImpactAnalysisApiTest.java">
 </file>
 <file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/decision/BlockingPathBuilderTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/decision/UseDecisionApiTest.java">
 </file>
 <file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/decision/PolicyEvaluationTest.java">
 </file>

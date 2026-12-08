@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: com.licensegraph.asset.AssetApiTest
 -------------------------------------------------------------------------------
-Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.773 s -- in com.licensegraph.asset.AssetApiTest
+Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.346 s -- in com.licensegraph.asset.AssetApiTest

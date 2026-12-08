@@ -71,10 +71,10 @@ public class PolicyController {
 
 <span class="fc" id="L72">        String clientId = clientContext.currentClientId();</span>
 
-<span class="nc" id="L74">        return policyService.findPolicyVersions(clientId, policyId)</span>
-<span class="nc" id="L75">                .stream()</span>
-<span class="nc" id="L76">                .map(PolicyResponse::from)</span>
-<span class="nc" id="L77">                .toList();</span>
+<span class="fc" id="L74">        return policyService.findPolicyVersions(clientId, policyId)</span>
+<span class="fc" id="L75">                .stream()</span>
+<span class="fc" id="L76">                .map(PolicyResponse::from)</span>
+<span class="fc" id="L77">                .toList();</span>
     }
 
     /**

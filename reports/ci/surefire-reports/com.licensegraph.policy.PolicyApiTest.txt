@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.licensegraph.policy.PolicyApiTest
+-------------------------------------------------------------------------------
+Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.384 s -- in com.licensegraph.policy.PolicyApiTest

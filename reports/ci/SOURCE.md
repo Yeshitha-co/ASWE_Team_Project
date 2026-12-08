@@ -2,12 +2,12 @@
 
 These reports are the `licensegraph-ci-reports` artifact from GitHub Actions.
 
-- Run: https://github.com/Yeshitha-co/ASWE_Team_Project/actions/runs/47962991565
-- Source commit: `852ed46b8f10e5185947f13f4dabf70e535421d7`
-- Event: push to `main` after merging pull request 24
-- Measured from the artifact: 323 tests, 0 failures, 0 errors, 0 skipped
+- Run: https://github.com/Yeshitha-co/ASWE_Team_Project/actions/runs/47975499133
+- Source commit: `8fe1af1e749406c44a1414eba087ba36fffbade9`
+- Event: push to `main` after merging pull request 26
+- Measured from the artifact: 377 tests, 0 failures, 0 errors, 0 skipped
 - JaCoCo branches: 289 covered, 28 missed, 91.17%
-- Checkstyle `checkstyle-result.xml`: 0 errors
+- Checkstyle `checkstyle-result.xml`: 0 errors across 153 files
 - PMD `pmd.xml`: 0 violations, plus one suppressed `UseUtilityClass` finding on `LicenseGraphApplication`
 - PostgreSQL tests that ran: `AssetPersistenceRestartTest` (2), `PostgresSchemaIntegrationTest` (15), `PostgresRestartApiIntegrationTest` (2), none skipped
 
