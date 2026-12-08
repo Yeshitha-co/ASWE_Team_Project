@@ -272,7 +272,9 @@ The release is tagged `v2.0.0-t4` as described in [`docs/release.md`](docs/relea
 
 ## Project board
 
-The first iteration was tracked on the public project [LicenseGraph — T2 First Iteration](https://github.com/users/rileytyh/projects/1). Second-iteration tasks were tracked in the team's work plan and in pull requests, not on a board.
+Both iterations are recorded on the public GitHub Project [LicenseGraph — T2 First Iteration](https://github.com/users/rileytyh/projects/1). The [T4 — Second Iteration](https://github.com/users/rileytyh/projects/1/views/2) view lists the second-iteration tasks. Each item has an owner, a status, and links to the related pull requests.
+
+The six original items are the first iteration. The T4 items were added on December 7, 2026, during release preparation, from the work plan and the merged pull requests. This board was not used to track T4 work while that work was in progress.
 
 ## Client registration
 
@@ -1110,7 +1112,7 @@ The service does what the T1 proposal describes, with these differences:
 | Operation 5 "records any re-evaluated decisions" | The impact analysis is stored, and the changed decisions are part of it. No new decision records are written, and the original decisions are never changed. | The original decisions stay as they were made, as the proposal requires, and the analysis shows what would change. |
 | Three possible client programs | One client program that combines the CI gate (`gate`) with the report (`report`, Operation 6) and impact analysis (`impact`, Operation 5) | One program shows all six operations in the demo. |
 | A relational database, PostgreSQL in deployment | Cloud SQL PostgreSQL 17 behind Cloud Run, H2 for tests. The schema comes from Hibernate (`ddl-auto: update`), with no migration tool. | See [Schema](#schema). |
-| GitHub Projects for tasks | The first iteration used a GitHub project board. The second iteration was tracked in the team's work plan and pull requests. | |
+| GitHub Projects for tasks | Both iterations are recorded on the public project [LicenseGraph — T2 First Iteration](https://github.com/users/rileytyh/projects/1), including the [T4 — Second Iteration](https://github.com/users/rileytyh/projects/1/views/2) view. Items have owners, statuses, and pull-request links. | The T4 rows were added on December 7, 2026, during release preparation. |
 
 ## Third-party code
 
