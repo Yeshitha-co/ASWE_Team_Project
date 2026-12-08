@@ -72,6 +72,8 @@ by another client must not be exposed.
 - A policy ID at exactly 100 characters.
 - A policy ID longer than 100 characters.
 
+These tests complement `PolicyApiTest`; they do not replace HTTP-level
+testing of authentication, service behavior, persistence, and client isolation.
 
 ## 5. Unit partitions: `PolicyServiceImpl`
 
@@ -194,10 +196,3 @@ Test class: `GateClientTest`
 | Report command | Valid report request | GET request uses the expected path and API key | `reportSendsGetRequestWithCorrectPathAndApiKey` |
 | Policy impact command | Valid policy impact request | Correct POST request is sent | `impactPolicySendsCorrectPostRequest` |
 | Asset impact command | Valid asset impact request | Correct POST request is sent | `impactAssetSendsCorrectPostRequest` |
-| Gate outcome | GO | CLI contract: exit code 0 | No explicit exit-code test identified in `GateClientTest` |
-| Gate outcome | NO-GO | CLI contract: exit code 1 | No explicit exit-code test identified in `GateClientTest` |
-
-The GO and NO-GO exit codes describe the expected command-line behavior; the listed `GateClientTest` methods cover report and impact requests, not those exit codes. Exit-code behavior should be verified by an existing CLI-level test or a dedicated test before claiming automated coverage.
-
-These tests complement `PolicyApiTest`; they do not replace HTTP-level
-testing of authentication, service behavior, persistence, and client isolation.

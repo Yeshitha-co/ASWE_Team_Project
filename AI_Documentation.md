@@ -68,6 +68,12 @@ The table below records token usage for both tools during the project developmen
 | Yeshitha Bhuvanesh | A. Policy Registry and Use Rules | ChatGPT (OpenAI) | ~360K |
 | Riley Tang | E. Platform and Security | Claude | 200k |
 
+### T4 Module A, December 1 to 7, 2026
+
+Yeshitha used ChatGPT in several sessions.
+
+The sessions added the client program, policy validation, the policy API tests and the Module A partitions document. AI-assisted code is identified with `AI-assisted:` comments.
+
 ### T4 Module C, December 1 to 7, 2026
 
 Srishti used Claude in several chat sessions.
