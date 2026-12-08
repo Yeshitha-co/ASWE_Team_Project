@@ -1,6 +1,6 @@
 # Equivalence partitions: Module D (use decisions and compliance report)
 
-This document lists the inputs of Module D's major units and endpoints, separates valid and invalid equivalence partitions, and identifies boundary values at, below and above each applicable limit. Each partition is mapped to a test method where that mapping can be verified from the available test sources. Unmapped cases are explicitly identified for the final test audit.
+This document lists the inputs of Module D's major units and endpoints, divides each input into valid and invalid equivalence partitions, and records boundary values at, just above, and below each applicable limit. Each tested partition is mapped to the relevant unit, controller, or HTTP API test. Cases without an independently verified test are identified as coverage checks rather than described as passing.
 
 **Test classes** (in `src/test/java/com/licensegraph/decision/`):
 
@@ -8,56 +8,72 @@ This document lists the inputs of Module D's major units and endpoints, separate
 |---|---|---|
 | Eval | `UseDecisionServiceImplTest` | Unit test of policy evaluation, inherited blocking paths, obligations and decision recording; other module interfaces mocked. D10 replacement tests were added for T4 |
 | DecCtl | `UseDecisionControllerTest` | Controller class test using standalone MockMvc, mocked services and the real `GlobalExceptionHandler` |
+| UseAPI | `UseDecisionApiTest` | HTTP API and internal integration tests using Module E's `ApiTestBase`, real Module A/B/D services, H2 and API-key authentication; 27 annotated test methods, including parameterized tests |
 | RepSvc | `ComplianceReportServiceImplTest` | Unit test of report assembly, all five intended uses, lineage paths, saved history and conflict-query integration; collaborators mocked |
 | RepCtl | `ComplianceReportControllerTest` | Controller class test using standalone MockMvc, mocked services and the real `GlobalExceptionHandler` |
 | RepAPI | `ComplianceReportApiTest` | Full HTTP/API and internal integration test with Module E's `ApiTestBase`, real Module A/B/C/D services, H2, API-key authentication and no mocked services |
 
-Shared setup: Eval and RepSvc construct small lineage graphs (a target alone, a chain and a diamond) and mock the module interfaces. RepSvc reuses `mockAssetWithPolicy`, `mockPolicyWithoutObligations`, `mockNoObligations` and `mockEmptyDecisionHistory`. RepAPI uses `@BeforeEach` to register a restricted Dataset-A, Model-B and Model-C, plus the two derivations Dataset-A → Model-B → Model-C. The `registerPolicy`, `registerAsset`, `recordDerivation` and `recordDecision` helpers are reused across HTTP tests. `ApiTestBase` registers the test client and supplies `asCaller()`.
+Shared setup: Eval and RepSvc construct small lineage graphs (a target alone, a chain and a diamond) and mock the module interfaces. RepSvc reuses `mockAssetWithPolicy`, `mockPolicyWithoutObligations`, `mockNoObligations` and `mockEmptyDecisionHistory`. UseAPI registers a restrictive policy and `model-C:v1` in `@BeforeEach`. Its `registerAssetVersion`, `postDecision`, `decisionBody`, and `saveDecision` helpers reduce duplicate setup; `registerAnotherClient()` is used to check client isolation. Parameterized tests group blank asset IDs, nonpositive versions, and valid intended-use values. RepAPI registers Dataset-A, Model-B, Model-C, and the derivation chain in `@BeforeEach`, and reuses `registerPolicy`, `registerAsset`, `recordDerivation`, and `recordDecision`. Both API classes extend `ApiTestBase`, which supplies `asCaller()` and an authenticated test client.
 
 ## `POST /api/use-decisions` and `UseDecisionService.decideAndRecord(clientId, target, use)`
 
-### Request fields, intended use and authentication
+### Request fields, version boundaries and authentication
 
 | Input | Partition | Example values | Expected | Test |
 |---|---|---|---|---|
-| `assetId` | Valid: registered, nonblank asset | `Model-C` | 201 with stored decision ID and result | DecCtl `shouldCreateDecisionUsingPost` |
-| `assetId` | Invalid: blank | `""` | 400 `VALIDATION_ERROR` | DecCtl `shouldRejectInvalidPostRequest` (multiple invalid fields in one request) |
-| `assetId` | Invalid: missing | field omitted | 400 `VALIDATION_ERROR` | Not separately mapped in supplied POST tests; verify on final `main` |
-| `version` | Valid: minimum positive integer | `1` (boundary) | 201 when the asset exists | DecCtl `shouldCreateDecisionUsingPost` |
-| `version` | Invalid: zero, immediately below minimum | `0` | 400 `VALIDATION_ERROR` | DecCtl `shouldRejectInvalidPostRequest` (combined invalid request) |
-| `version` | Invalid: negative | `-1` | 400 `VALIDATION_ERROR` | No isolated POST test verified; the history/report endpoints test `-1` below |
-| `version` | Valid: above minimum | `2`, if version 2 is registered | 201 | No isolated POST test verified; check final branch |
-| `version` | Invalid: nonnumeric | `"one"` | 400 request validation/type error | No isolated POST test verified; check final branch |
-| `intendedUse` | Valid: known use | `commercial` | 201; use passed to `decideAndRecord` | DecCtl `shouldCreateDecisionUsingPost` |
-| `intendedUse` | Other valid values | `redistribution`, `derivative`, `ai-training`, `internal` | Corresponding use evaluated and recorded | RepSvc `shouldEvaluateAllIntendedUsesInComplianceReport` verifies all five via pure evaluation, not POST recording; additional POST cases not mapped |
-| `intendedUse` | Invalid: unknown enum | `resell`, `unknown-use` | 400 `INVALID_INTENDED_USE` | DecCtl `shouldRejectUnknownIntendedUse`, `unknownIntendedUseReturnsInvalidIntendedUse` |
-| `intendedUse` | Invalid: null | `null` | 400 `VALIDATION_ERROR` | DecCtl `shouldRejectInvalidPostRequest` |
-| `X-API-Key` | Valid authenticated client | test client's key | Authenticated operation | RepAPI exercises authenticated Module D requests; dedicated POST-key partition not mapped here |
-| `X-API-Key` | Missing / invalid | absent / incorrect key | 401 `MISSING_API_KEY` / `INVALID_API_KEY` | RepAPI `missingApiKeyReturns401`, `invalidApiKeyReturns401` cover the compliance-report endpoint |
-| Audit side effect | A successful POST | one commercial evaluation | One saved decision record | Eval `shouldSaveDecisionWhenDecideAndRecordIsCalled`; DecCtl `shouldCreateDecisionUsingPost` |
+| `assetId` | Valid: caller owns registered asset | `model-C` | 201; decision and audit ID returned | UseAPI `postCreatesDeniedDecisionWithAuditId`; DecCtl `shouldCreateDecisionUsingPost` |
+| `assetId` | Invalid: omitted | field missing | 400 `VALIDATION_ERROR` | UseAPI `postWithoutAssetIdReturns400` |
+| `assetId` | Invalid: empty or whitespace-only | `""`, `"   "` | 400 `VALIDATION_ERROR` | UseAPI `postWithBlankAssetIdReturns400` (parameterized) |
+| `assetId` | Invalid: unknown asset | `ghost` | 404 `ASSET_NOT_FOUND` | UseAPI `postForUnknownAssetReturns404` |
+| `assetId` / client | Invalid: owned by another client | client 2 requests client 1's `model-C` | 404 `ASSET_NOT_FOUND`; no cross-client access | UseAPI `postForAnotherClientsAssetReturns404` |
+| `version` | Valid: minimum positive integer | `1` (lower boundary) | 201 when registered | UseAPI `postCreatesDeniedDecisionWithAuditId` |
+| `version` | Valid: immediately above minimum | `2` (registered before POST) | 201; result refers to `model-C:v2` | UseAPI `postAcceptsVersionAboveLowerBoundary` |
+| `version` | Invalid: immediately below minimum | `0` | 400 `VALIDATION_ERROR` | UseAPI `postWithNonPositiveVersionReturns400` (`0`) |
+| `version` | Invalid: negative | `-1` | 400 `VALIDATION_ERROR` | UseAPI `postWithNonPositiveVersionReturns400` (`-1`) |
+| `version` | Invalid: omitted | field missing | 400 `VALIDATION_ERROR` | UseAPI `postWithoutVersionReturns400` |
+| `version` | Invalid: wrong type | `"one"` | 400 `VALIDATION_ERROR` | UseAPI `postWithNonnumericVersionReturns400` |
+| `intendedUse` | Valid: restrictive commercial policy | `commercial` | 201, `DENY`, one blocking path | UseAPI `postCreatesDeniedDecisionWithAuditId` |
+| `intendedUse` | Valid: all four other enum values | `redistribution`, `derivative`, `ai-training`, `internal` | 201, `ALLOW` for the scenario's policy | UseAPI `postAcceptsOtherValidIntendedUses` (parameterized) |
+| `intendedUse` | Invalid: omitted | field missing | 400 `VALIDATION_ERROR` | UseAPI `postWithoutIntendedUseReturns400` |
+| `intendedUse` | Invalid: unknown value | `resell` | 400 `INVALID_INTENDED_USE`, field `intendedUse` | UseAPI `postWithUnknownIntendedUseReturns400`; DecCtl `unknownIntendedUseReturnsInvalidIntendedUse` |
+| `intendedUse` | Invalid: explicit `null` | `null` | 400 `VALIDATION_ERROR` | DecCtl `shouldRejectInvalidPostRequest` tests combined invalid fields; isolated HTTP case **not verified** |
+| `intendedUse` | Invalid: blank | `""`, `"   "` | Reject invalid use | **Coverage check:** no dedicated UseAPI blank-use case in the supplied file |
+| `X-API-Key` | Valid | key from `asCaller()` | Authorized request | UseAPI `postCreatesDeniedDecisionWithAuditId` and all successful POST cases |
+| `X-API-Key` | Invalid: missing | header omitted | 401 `MISSING_API_KEY` | UseAPI `postWithoutApiKeyReturns401` |
+| `X-API-Key` | Invalid: incorrect | `not-a-valid-api-key` | 401 `INVALID_API_KEY` | UseAPI `invalidApiKeyReturns401` (GET path; common API-key filter) |
+| Audit side effect | Successful POST | one commercial decision | New `decisionId`, `evaluatedAt`, and stored result | UseAPI `postCreatesDeniedDecisionWithAuditId`, `getByIdReturnsSavedDecision`; Eval `shouldSaveDecisionWhenDecideAndRecordIsCalled` |
 
 ## `GET /api/use-decisions/{decisionId}`
 
 | Input | Partition | Example | Expected | Test |
 |---|---|---|---|---|
-| `decisionId` | Valid: existing ID for the caller | `decision-456` | 200; saved decision returned without re-evaluation | DecCtl `shouldRetrieveDecisionById` |
-| `decisionId` | Invalid: no such ID | `missing-decision`, `nope` | 404 `DECISION_NOT_FOUND` | DecCtl `shouldReturn404WhenDecisionDoesNotExist`, `missingDecisionUsesSharedErrorBody` |
-| `decisionId`, `clientId` | Invalid: ID belongs to another client | client 2 reads client 1's ID | 404 `DECISION_NOT_FOUND` without reading client 1's record | DecCtl `shouldNotExposeAnotherClientsDecision` |
+| `decisionId` | Valid: saved ID owned by caller | ID returned from POST | 200; same stored result and ID | UseAPI `getByIdReturnsSavedDecision`; DecCtl `shouldRetrieveDecisionById` |
+| `decisionId` | Invalid: unknown | `does-not-exist` | 404 `DECISION_NOT_FOUND` | UseAPI `getByIdForUnknownDecisionReturns404`; DecCtl `shouldReturn404WhenDecisionDoesNotExist` |
+| `decisionId` / client | Invalid: ID belongs to another client | client 2 reads client 1's saved ID | 404 `DECISION_NOT_FOUND` | UseAPI `getByIdForAnotherClientReturns404`; DecCtl `shouldNotExposeAnotherClientsDecision` |
+| `X-API-Key` | Valid | caller key | 200 for accessible ID | UseAPI `getByIdReturnsSavedDecision` |
+| `X-API-Key` | Missing | no header | 401 `MISSING_API_KEY` | UseAPI `getEndpointsWithoutApiKeyReturn401` (GET by ID and GET history) |
+| `X-API-Key` | Invalid | wrong key | 401 `INVALID_API_KEY` | UseAPI `invalidApiKeyReturns401` tests GET history through shared filter; no dedicated GET-by-ID invalid-key case |
 
 ## `GET /api/use-decisions?assetId=...&version=...`
 
 | Input | Partition | Example values | Expected | Test |
 |---|---|---|---|---|
-| `assetId` | Valid: existing asset belonging to caller | `Model-C` | 200; list of audit records | DecCtl `shouldRetrieveDecisionHistory` |
-| `assetId` | Invalid: omitted | no `assetId` query parameter | 400 `VALIDATION_ERROR` | DecCtl `shouldRejectMissingAssetIdInHistory`, `historyWithBadVersionReturnsValidationError` |
-| `assetId` | Invalid: empty | `""` | 400 `VALIDATION_ERROR` | DecCtl `shouldRejectBlankAssetIdInHistory` |
-| `version` | Valid: minimum | `1` | 200 for accessible asset | DecCtl `shouldRetrieveDecisionHistory` |
-| `version` | Invalid: omitted | no `version` | 400 `VALIDATION_ERROR` | DecCtl `shouldRejectMissingVersionInHistory`, `historyWithBadVersionReturnsValidationError` |
-| `version` | Invalid: at/below lower bound | `0` (below minimum), `-1` | 400 `VALIDATION_ERROR` | DecCtl `shouldRejectZeroVersionInHistory`, `shouldRejectNegativeVersionInHistory` |
-| `version` | Invalid: nonnumeric | `abc` | 400 `VALIDATION_ERROR` | DecCtl `shouldRejectNonnumericVersionInHistory` |
-| Audit records | One stored record | one decision for Model-C | 200 with that decision | DecCtl `shouldRetrieveDecisionHistory` |
-| Audit records | Empty (boundary) | asset exists; no decisions | 200 and empty array | DecCtl `shouldReturnEmptyHistoryForOwnedAsset` |
-| Client-scoped asset | Another client's asset | client 2 queries Model-C belonging to client 1 | 404 `DECISION_NOT_FOUND`, no audit lookup | DecCtl `shouldRejectAnotherClientsDecisionHistory` |
+| `assetId` | Valid: owned, registered asset | `model-C` | 200; list of caller's saved decisions | UseAPI `historyReturnsAllSavedDecisions`; DecCtl `shouldRetrieveDecisionHistory` |
+| `assetId` | Invalid: missing | no `assetId` query parameter | 400 `VALIDATION_ERROR`, field `assetId` | UseAPI `historyWithoutAssetIdReturns400` |
+| `assetId` | Invalid: empty or whitespace-only | `""`, `"   "` | 400 `VALIDATION_ERROR` | UseAPI `historyWithBlankAssetIdReturns400` (parameterized) |
+| `assetId` | Invalid: unknown | `ghost` | 404 `DECISION_NOT_FOUND` | UseAPI `historyForUnknownAssetReturns404` |
+| `assetId` / client | Invalid: another client's asset | client 2 requests client 1's history | 404 `DECISION_NOT_FOUND` | UseAPI `historyForAnotherClientsAssetReturns404`; DecCtl `shouldRejectAnotherClientsDecisionHistory` |
+| `version` | Valid: minimum | `1` | 200 | UseAPI `historyReturnsAllSavedDecisions` |
+| `version` | Invalid: immediately below minimum | `0` | 400 `VALIDATION_ERROR` | UseAPI `historyWithNonPositiveVersionReturns400` (`0`) |
+| `version` | Invalid: negative | `-1` | 400 `VALIDATION_ERROR` | UseAPI `historyWithNonPositiveVersionReturns400` (`-1`) |
+| `version` | Invalid: missing | query parameter omitted | 400 `VALIDATION_ERROR`, field `version` | UseAPI `historyWithoutVersionReturns400` |
+| `version` | Invalid: nonnumeric | `abc` | 400 | UseAPI `historyWithNonnumericVersionReturns400`; DecCtl `shouldRejectNonnumericVersionInHistory` additionally checks shared validation |
+| `version` | Valid: above minimum | registered `2` | 200; records scoped to that asset version | **Coverage check:** no UseAPI version-2 history test in the supplied file |
+| Audit records | Two stored records | commercial and internal for `model-C:v1` | 200, array of size 2 | UseAPI `historyReturnsAllSavedDecisions` |
+| Audit records | None (zero boundary) | owned asset, no decisions | 200, empty array | UseAPI `historyForOwnedAssetWithoutDecisionsIsEmpty`; DecCtl `shouldReturnEmptyHistoryForOwnedAsset` |
+| `X-API-Key` | Valid | `asCaller()` | Authorized history | UseAPI `historyReturnsAllSavedDecisions` |
+| `X-API-Key` | Missing | no header | 401 `MISSING_API_KEY` | UseAPI `getEndpointsWithoutApiKeyReturn401` |
+| `X-API-Key` | Invalid | incorrect key | 401 `INVALID_API_KEY` | UseAPI `invalidApiKeyReturns401` |
 
 ## `UseDecisionService.evaluate(clientId, target, use)` and `evaluateWithReplacements(...)`
 
@@ -142,14 +158,14 @@ Shared setup: Eval and RepSvc construct small lineage graphs (a target alone, a 
 
 ## Class tests, integration tests and reuse
 
-- **Class tests:** Eval tests `UseDecisionServiceImpl` with mocked Module A/B/C collaborators, including policy decisions, blocking paths, obligations and audit writes. RepSvc tests `ComplianceReportServiceImpl` with mocked collaborators and uses the actual `PolicyRulesImpl.mergeObligations` behavior in attribution tests. DecCtl and RepCtl use standalone MockMvc with mocked services and the shared exception handler.
-- **Internal integration tests:** RepAPI runs the complete compliance-report flow with real policy and asset registration, real derivations, recorded decisions, conflict storage and lookup, and the H2 database. This exercises Module B → Module C → Module D for D15-B, with no service mocks.
-- **External HTTP/API tests:** RepAPI runs against a real Spring Boot server started by `ApiTestBase` on a random port, using the API-key filter. No separate Module D PostgreSQL restart test is established by the supplied sources; PostgreSQL persistence tests are documented by their owning modules.
-- **Reuse:** RepAPI's `@BeforeEach` chain and request helpers avoid repeating setup. RepSvc's helper methods configure policy lookup and obligations across the target-only, chain and diamond cases. Every test client is scoped by `ClientContext` or `X-API-Key`.
+- **Class tests:** Eval tests `UseDecisionServiceImpl` with mocked Module A/B/C collaborators, including policy decisions, blocking paths, obligations, and audit writes. RepSvc tests `ComplianceReportServiceImpl` using mocked collaborators. DecCtl and RepCtl use standalone MockMvc with mocked services and the shared exception handler.
+- **Internal integration tests:** UseAPI tests real policy and asset registration followed by `POST /api/use-decisions`, both GET endpoints, audit persistence, validation, and cross-client isolation with H2. RepAPI runs the compliance-report flow with real policy and asset registration, derivations, recorded decisions, and conflict storage/lookup, exercising Modules A/B/C/D without mocked services.
+- **HTTP/API tests:** UseAPI and RepAPI run against the Spring Boot server started by `ApiTestBase` on a random port and exercise Module E's API-key filter. Neither is a PostgreSQL restart test; PostgreSQL persistence checks are documented by their owning modules.
+- **Reuse:** UseAPI shares one restrictive-policy fixture, plus request and audit helpers; its parameterized tests share input partitions. RepAPI's `@BeforeEach` derivation chain and request helpers avoid repeated setup. RepSvc helpers configure policy lookup and obligations across target-only, chain, and diamond cases. HTTP clients are scoped by their `X-API-Key`.
 
 ## Coverage and final test audit
 
-During the D15-B follow-up, the developer reported `BUILD SUCCESS` for:
+The D15-B follow-up previously had reported successful verification for:
 
 ```bash
 mvn test -Dtest=ComplianceReportServiceImplTest,ComplianceReportControllerTest,ComplianceReportApiTest
@@ -157,6 +173,6 @@ mvn checkstyle:check
 mvn clean verify
 ```
 
-A prior JaCoCo screenshot showed **98% instruction coverage** and **93% branch coverage** for `com.licensegraph.decision`. Those measurements predate the final D15-B change and must be rechecked on the final merged `main` before claiming final release coverage. Checkstyle success does not prove the separate PMD ruleset is clean; use the team's PMD report for that evidence.
+The newly added UseAPI source has **27 annotated test methods** (several parameterized), but those source-level counts are not a substitute for Maven's executed-test totals. Run `mvn clean test -Dtest=UseDecisionApiTest` and `mvn clean verify` using Java 17, and record the actual passing results from Surefire/CI. A previous JaCoCo screenshot showed **98% instruction coverage** and **93% branch coverage** for `com.licensegraph.decision`. Those values predate the final D15-B and UseAPI changes; replace them with final measurements. Checkstyle success does not substitute for PMD results.
 
-**Final audit:** Confirm the exact method names of the three D10 replacement tests on merged `main` (the PR description confirms empty map, DENY-to-ALLOW and missing replacement coverage). Verify the explicitly unmapped input partitions above and add tests if required by the T4 plan. Re-run final verification after all Module D and Module C changes are merged.
+**Final audit:** Confirm the exact method names of the D10 replacement tests on merged `main` (the prior PR summary confirms empty-map, DENY-to-ALLOW, and missing replacement coverage). Confirm the D15-B follow-up names against the latest branch because older local copies of RepSvc/RepAPI predate that merge. Explicit coverage checks remaining from supplied source: blank `intendedUse` in POST, standalone `null` intended use through HTTP, invalid API key on each individual endpoint, history for asset version 2, and compliance report for version 2. Add tests for any case the T4 rubric requires; do not report an unexecuted or unverified case as passing.
