@@ -50,13 +50,14 @@ This marker is used for code generated or materially assisted by an AI tool, inc
 
 ## 5. Token Usage
 
-The table below records token usage for both tools during the project development period.
+The table below records token usage during the project development period.
 
 | AI tool | Total token usage |
 |---|---|
 | ChatGPT | ~730K |
 | Claude | ~1119K |
-| **Combined total** | ~1849K |
+| Cursor with Grok | 234K |
+| **Combined total** | ~2083K |
 
 ### Usage by team member
 
@@ -67,6 +68,7 @@ The table below records token usage for both tools during the project developmen
 | Srishti Singh | C. Lineage Graph Engine | Claude | ~470K |
 | Yeshitha Bhuvanesh | A. Policy Registry and Use Rules | ChatGPT (OpenAI) | ~360K |
 | Riley Tang | E. Platform and Security | Claude | 200k |
+| Riley Tang | E. Platform and Security | Cursor with Grok | 234K |
 
 ### T4 Module A, December 1 to 7, 2026
 
@@ -97,14 +99,14 @@ The first session added the Dockerfile, GitHub Actions workflow, deployment, men
 
 The second session switched the image build to Maven with Java 17, added `com.google.cloud.sql:postgres-socket-factory` 1.31.0, rewrote the Cloud SQL URL in `docs/deploy.md` to the Java connector form, mapped `NoResourceFoundException` to 404, and made Checkstyle warnings, PMD, and the 80% JaCoCo gate fail `mvn verify`. The PMD ruleset matches Module B's branch. `pom.xml` is shared with Abhi.
 
-No token count is available from either Cursor session, so none is entered here.
-
 ### T4 Module E, December 3, 2026, third session
 
-The same Cursor session added `serialVersionUID` on the six shared API exceptions, suppressed PMD `UseUtilityClass` on `LicenseGraphApplication` because Spring instantiates it, allowed the abbreviation `UID` in Checkstyle so that field name is legal, and documented the live Cloud Run URL, rollback, budget, and cleanup. No token count is available, so none is entered.
+The same Cursor session added `serialVersionUID` on the six shared API exceptions, suppressed PMD `UseUtilityClass` on `LicenseGraphApplication` because Spring instantiates it, allowed the abbreviation `UID` in Checkstyle so that field name is legal, and documented the live Cloud Run URL, rollback, budget, and cleanup.
 
-A later Cursor session on the same day fast-forwarded this branch onto `main` after Modules C and D merged, removed the skip in `OperationsSecurityApiTest`, and cleared the PMD findings that blocked `mvn verify` (empty JPA constructors, preserved exception causes, `Deque` instead of a `LinkedList` variable, and a static label method on `LineageResponses`). Abhi's open branch still owns the deeper asset integrity classification. The same session redeployed Cloud Run revision `licensegraph-00004-4xv` from commit `9290610`. No token count is available, so none is entered.
+A later Cursor session on the same day fast-forwarded this branch onto `main` after Modules C and D merged, removed the skip in `OperationsSecurityApiTest`, and cleared the PMD findings that blocked `mvn verify` (empty JPA constructors, preserved exception causes, `Deque` instead of a `LinkedList` variable, and a static label method on `LineageResponses`). Abhi's open branch still owns the deeper asset integrity classification. The same session redeployed Cloud Run revision `licensegraph-00004-4xv` from commit `9290610`.
 
 ### T4 Module E, December 4, 2026
 
-Riley used Cursor with Grok to merge `main` into this branch after pull requests 16, 20, and 22 landed. The merge keeps `clientId` on `outcomeAfterChange`, Abhi's unique-constraint classification and NUL rejection, and the Module E quality gates. No token count is available, so none is entered.
+Riley used Cursor with Grok to merge `main` into this branch after pull requests 16, 20, and 22 landed. The merge keeps `clientId` on `outcomeAfterChange`, Abhi's unique-constraint classification and NUL rejection, and the Module E quality gates.
+
+Riley's T4 Cursor with Grok usage for these sessions is 234K tokens. The Claude entry of 200k is separate.
