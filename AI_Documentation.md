@@ -8,7 +8,7 @@ The team used AI tools to support development and problem-solving. The team made
 
 ## 2. AI Tools Used
 
-The team used **ChatGPT and Claude** as programming assistants during development. 
+The team used **ChatGPT and Claude** as programming assistants during development.
 
 Their use included:
 
@@ -54,18 +54,18 @@ The table below records token usage for both tools during the project developmen
 
 | AI tool | Total token usage |
 |---|---|
-| ChatGPT | ~410K |
-| Claude | ~932K |
-| **Combined total** | ~1342K|
+| ChatGPT | ~730K |
+| Claude | ~887K |
+| **Combined total** | ~1617K |
 
 ### Usage by team member
 
 | Team member | Module | AI tool | Token usage |
 |---|---|---|---|
 | Abhishek Saxena | B. Asset Registry, Persistence and Conflict Checks | Claude | ~217K |
-| Progga Paromita Dutta | D. Use Decisions and Audit Log | ChatGPT (OpenAI) | ~200K |
-| Srishti Singh | C. Lineage Graph Engine | Claude | ~515k 
-| Yeshitha Bhuvanesh | A.  Policy Registry and Use Rules | ChatGPT (OpenAI) | ~360K |
+| Progga Paromita Dutta | D. Use Decisions and Audit Log | ChatGPT (OpenAI) | ~370K |
+| Srishti Singh | C. Lineage Graph Engine | Claude | ~470K |
+| Yeshitha Bhuvanesh | A. Policy Registry and Use Rules | ChatGPT (OpenAI) | ~360K |
 | Riley Tang | E. Platform and Security | Claude | 200k |
 
 ### T4 Module C, December 1 to 7, 2026
@@ -74,6 +74,15 @@ Srishti used Claude in several chat sessions.
 
 The sessions added the impact analysis endpoint (Operation 5), the `findConflicts` method for Module D, the impact tests, and the Module C partitions document. Every class written with Claude starts its Javadoc with `AI-assisted:`.
 
+### T4 Module D, December 1 to 7, 2026
+
+Progga used ChatGPT during several sessions.
+
+The sessions added hypothetical policy replacement evaluation (D10), the compliance report endpoint (Operation 6), ancestry and effective restrictions, attribution paths, decision history, and integration with Module C's findConflicts method.
+
+ChatGPT also assisted with unit, controller, and HTTP integration tests, debugging JSON serialization issues, fixing Checkstyle and PMD findings, and preparing Module D's testing partitions documentation. AI-assisted code is identified with AI-assisted: comments.
+
+The existing team table records approximately 370K ChatGPT tokens for Progga. 
 ### T4 Module E, December 3, 2026
 
 Riley used Cursor with Grok in two sessions.
