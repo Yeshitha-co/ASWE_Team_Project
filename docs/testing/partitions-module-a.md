@@ -120,5 +120,84 @@ Test class: `PolicyLookupImplTest`
 policy ID, and version. A missing or inaccessible policy is represented
 as an empty optional rather than a `NotFoundException`.
 
+## 8. Client equivalence partitions
+
+The client tests cover command-line argument parsing, manifest validation, credential storage, HTTP request handling, and gate-client operations. The tables below map input partitions to the existing test methods.
+
+### 8.1 CommandLineParser
+
+Test class: `CommandLineParserTest`
+
+| Input or condition | Partition | Expected result | Test |
+|---|---|---|---|
+| Instance and service URL | Valid options with values | Options are parsed | `parsesInstanceAndServiceUrl` |
+| Manifest path | One valid manifest path | Path is parsed | `parsesManifestPath` |
+| Option value | Required value is missing | Input is rejected | `rejectsOptionWithoutValue` |
+| Manifest path | Multiple manifest paths supplied | Input is rejected | `rejectsMultipleManifestPaths` |
+| Options | Duplicate option supplied | Input is rejected | `rejectsDuplicateOptions` |
+
+### 8.2 ManifestLoader
+
+Test class: `ManifestLoaderTest`
+
+| Input or condition | Partition | Expected result | Test |
+|---|---|---|---|
+| Manifest structure | Valid manifest with empty sections | Manifest is loaded | `readsValidEmptyManifest` |
+| Required sections | Policies, assets, or derivations section missing | Manifest is rejected | `rejectsMissingPoliciesSection`, `rejectsMissingAssetsSection`, `rejectsMissingDerivationsSection` |
+| Policy references | Asset references a missing policy | Manifest is rejected | `rejectsAssetReferencingMissingPolicy` |
+| Policy versions | Duplicate policy versions | Manifest is rejected | `rejectsDuplicatePolicyVersions` |
+| Asset versions | Duplicate asset versions | Manifest is rejected | `rejectsDuplicateAssetVersions` |
+| Derivation relation | Unsupported relation | Manifest is rejected | `rejectsUnsupportedDerivationRelation`, `rejectsUnsupportedRelationInDerivationInput` |
+| Derivation references | Referenced asset is missing | Manifest is rejected | `rejectsDerivationReferencingMissingAsset` |
+| Manifest syntax | Malformed JSON or non-object root | Manifest is rejected | `rejectsMalformedJson`, `rejectsNonObjectManifestRoot` |
+| Version boundaries | Zero, negative, or fractional versions where integers are required | Manifest is rejected | `rejectsZeroPolicyVersion`, `rejectsNegativeAssetVersion`, `rejectsFractionalAssetVersion`, `rejectsFractionalDerivationReferenceVersion` |
+| Required fields | Required IDs, types, or policy references are missing or blank | Manifest is rejected | `rejectsMissingAssetId`, `rejectsMissingAssetType`, `rejectsBlankPolicyId`, `rejectsBlankAssetPolicyId`, `rejectsMissingAssetPolicyVersion` |
+| Derivation structure | Inputs, relation, or output are invalid or missing | Manifest is rejected | `rejectsDerivationWithEmptyInputs`, `rejectsMissingDerivationRelation`, `rejectsBlankDerivationRelation`, `rejectsNonObjectDerivationInput`, `rejectsNonObjectDerivationOutput` |
+| Field types | Boolean field has the wrong type or asset metadata is an object | Manifest is rejected | `rejectsStringForBooleanPolicyField`, `rejectsObjectForAssetMetadata` |
+| File availability | Manifest file does not exist | Manifest is rejected | `rejectsMissingManifestFile` |
+| Section type | Policies section is not an array | Manifest is rejected | `rejectsNonArrayPoliciesSection` |
+
+### 8.3 ApiKeyStore
+
+Test class: `ApiKeyStoreTest`
+
+| Input or condition | Partition | Expected result | Test |
+|---|---|---|---|
+| Credentials | Valid credentials | Credentials can be saved and loaded | `savesAndLoadsCredentials` |
+| Instance name | Invalid instance name | Input is rejected | `rejectsInvalidInstanceNames` |
+| Credentials lookup | Credentials do not exist | Missing credentials are reported | `reportsMissingCredentials` |
+| Service URL | URL is blank | Credentials are rejected | `rejectsBlankServiceUrl`, `rejectsBlankServiceUrlInCredentialsFile` |
+| API key | Key is blank | Credentials are rejected | `rejectsBlankApiKey`, `rejectsBlankApiKeyInCredentialsFile` |
+| Credentials file | API key is missing | Credentials are rejected | `rejectsCredentialsFileMissingApiKey` |
+| Credentials file | Service URL is missing | Credentials are rejected | `rejectsCredentialsFileMissingServiceUrl` |
+
+### 8.4 ApiClient
+
+Test class: `ApiClientTest`
+
+| Input or condition | Partition | Expected result | Test |
+|---|---|---|---|
+| GET request | Successful JSON response | API key is sent and JSON is parsed | `getSendsApiKeyAndParsesJson` |
+| POST request | Successful JSON response | API key and JSON body are sent; response is parsed | `postSendsApiKeyAndJsonBodyAndParsesResponse` |
+| HTTP error | Service returns an error response | Service error is reported | `getReportsServiceErrors`, `postReportsServiceErrors` |
+| Error response | Response is not JSON | Error is handled | `getHandlesNonJsonErrorResponse` |
+| Successful response | Response contains invalid JSON | Response is handled | `getHandlesInvalidJsonResponse` |
+| Successful response | Response body is empty | Empty response is handled | `getHandlesEmptySuccessfulResponse` |
+| Network | Connection fails | Connection failure is reported | `reportsConnectionFailure` |
+
+### 8.5 GateClient
+
+Test class: `GateClientTest`
+
+| Input or condition | Partition | Expected result | Test |
+|---|---|---|---|
+| Report command | Valid report request | GET request uses the expected path and API key | `reportSendsGetRequestWithCorrectPathAndApiKey` |
+| Policy impact command | Valid policy impact request | Correct POST request is sent | `impactPolicySendsCorrectPostRequest` |
+| Asset impact command | Valid asset impact request | Correct POST request is sent | `impactAssetSendsCorrectPostRequest` |
+| Gate outcome | GO | CLI contract: exit code 0 | No explicit exit-code test identified in `GateClientTest` |
+| Gate outcome | NO-GO | CLI contract: exit code 1 | No explicit exit-code test identified in `GateClientTest` |
+
+The GO and NO-GO exit codes describe the expected command-line behavior; the listed `GateClientTest` methods cover report and impact requests, not those exit codes. Exit-code behavior should be verified by an existing CLI-level test or a dedicated test before claiming automated coverage.
+
 These tests complement `PolicyApiTest`; they do not replace HTTP-level
 testing of authentication, service behavior, persistence, and client isolation.
