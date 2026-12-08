@@ -266,4 +266,26 @@ class PolicyApiTest extends ApiTestBase {
                 .then()
                 .statusCode(404);
     }
+
+
+    @Test
+    void findPolicyVersionWithNegativeVersionReturnsNotFound() {
+        asCaller()
+                .when()
+                .get("/api/policies/policy-any/versions/-1")
+                .then()
+                .statusCode(404);
+    }
+
+    @Test
+    void createPolicyWithWrongApiKeyReturnsUnauthorized() {
+        given()
+                .header("X-API-Key", "invalid-api-key")
+                .contentType("application/json")
+                .body(policyJson("policy-wrong-key", 1, true, false))
+                .when()
+                .post("/api/policies")
+                .then()
+                .statusCode(401);
+    }
 }

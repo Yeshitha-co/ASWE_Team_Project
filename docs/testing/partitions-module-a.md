@@ -72,5 +72,53 @@ by another client must not be exposed.
 - A policy ID at exactly 100 characters.
 - A policy ID longer than 100 characters.
 
+
+## 5. Unit partitions: `PolicyServiceImpl`
+
+Test class: `PolicyServiceImplTest`
+
+| Input or condition | Partition | Expected result | Test |
+|---|---|---|---|
+| Policy creation | Valid policy | Policy is saved with the requesting client's ID | `createPolicyWithValidPolicySavesIt` |
+| Policy permissions | `shareAlike=true`, `derivatives=false` | `BadRequestException`, status 400 | `createPolicyWithShareAlikeAndNoDerivativesThrowsBadRequest` |
+| Policy version | Duplicate client, policy ID, and version | `ConflictException`, status 409; no save | `createPolicyWithDuplicateVersionThrowsConflict` |
+| Specific version lookup | Version exists | Requested policy version is returned | `findPolicyVersionReturnsRequestedVersion` |
+| Specific version lookup | Version does not exist | `NotFoundException`, status 404 | `findPolicyVersionWhenMissingThrowsNotFound` |
+| All versions lookup | Multiple versions exist | Versions are returned in ascending order | `findPolicyVersionsReturnsVersionsInAscendingOrder` |
+| All versions lookup | No versions exist | `NotFoundException`, status 404 | `findPolicyVersionsWhenNoneExistThrowsNotFound` |
+| Version preservation | A new version is created | The previous version remains readable with its original permissions | `creatingVersion2KeepsVersion1Readable` |
+
+## 6. Unit partitions: `PolicyRulesImpl`
+
+Test class: `PolicyRulesImplTest`
+
+| Input or condition | Partition | Expected result | Test |
+|---|---|---|---|
+| Commercial use | Permission allowed | Use is allowed with no blocking field | `checkAllowsUseWhenPolicyPermitsIt` |
+| Redistribution | Permission allowed | Use is allowed with no blocking field | `checkAllowsUseWhenPolicyPermitsIt` |
+| Derivative use | Permission allowed | Use is allowed with no blocking field | `checkAllowsUseWhenPolicyPermitsIt` |
+| AI training | Permission allowed | Use is allowed with no blocking field | `checkAllowsUseWhenPolicyPermitsIt` |
+| Restricted use | Permission denied | Use is denied and the corresponding permission field is reported | `checkBlocksUseWhenPolicyForbidsIt` |
+| Internal use | All four permissions denied | Internal use is still allowed | `checkAlwaysAllowsInternalUse` |
+| Attribution obligation | Attribution required | Attribution obligation includes the source asset and policy reference | `obligationsAddsAttributionWhenRequired` |
+| Share-alike obligation | Share-alike required | Share-alike obligation includes the source asset and policy reference | `obligationsAddsShareAlikeWhenRequired` |
+| Obligations | Neither obligation required | Empty list is returned | `obligationsReturnsEmptyListWhenNoneAreRequired` |
+| Merge obligations | Duplicate obligation for the same source and type | Duplicate is removed; distinct sources remain | `mergeObligationsRemovesDuplicatesButKeepsDifferentSources` |
+| Merge obligations | Multiple sources, versions, and types | Results are sorted by asset ID, version, then obligation type | `mergeObligationsSortsByAssetVersionAndType` |
+
+## 7. Unit partitions: `PolicyLookupImpl`
+
+Test class: `PolicyLookupImplTest`
+
+| Input or condition | Partition | Expected result | Test |
+|---|---|---|---|
+| Policy reference | Policy version exists for the client | A `PolicyView` with the requested reference and permission values is returned | `findPolicyWhenPresentReturnsPolicyView` |
+| Policy reference | Policy version does not exist | `Optional.empty()` is returned | `findPolicyWhenMissingReturnsEmpty` |
+| Client ownership | Requested policy is not available to the specified client | `Optional.empty()` is returned | `findPolicyForDifferentClientReturnsEmpty` |
+
+`PolicyLookupImpl` delegates to a repository lookup scoped by client ID,
+policy ID, and version. A missing or inaccessible policy is represented
+as an empty optional rather than a `NotFoundException`.
+
 These tests complement `PolicyApiTest`; they do not replace HTTP-level
 testing of authentication, service behavior, persistence, and client isolation.
