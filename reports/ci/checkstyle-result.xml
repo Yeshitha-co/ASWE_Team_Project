@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<checkstyle version="9.3">
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/config/ApplicationConfig.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/asset/RegisterAssetRequest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/asset/PolicyConflict.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/asset/JpaAssetLookup.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/asset/AssetController.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/asset/AssetService.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/asset/AssetLookup.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/asset/package-info.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/asset/DerivationConflictChecker.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/asset/AssetRepository.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/asset/Asset.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/asset/AssetResponse.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/asset/PolicyDerivationConflictChecker.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/asset/AssetView.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/policy/PolicyRules.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/policy/PolicyController.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/policy/PolicyLookupImpl.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/policy/PolicyRulesImpl.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/policy/package-info.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/policy/PolicyLookup.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/policy/LicensePolicy.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/policy/PolicyServiceImpl.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/policy/PolicyResponse.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/policy/PolicyService.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/policy/CreatePolicyRequest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/policy/RuleOutcome.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/policy/LicensePolicyRepository.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/policy/PolicyView.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/ObligationType.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/exception/UnprocessableEntityException.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/exception/ApiException.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/exception/ErrorCode.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/exception/UnauthorizedException.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/exception/BadRequestException.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/exception/ConflictException.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/exception/NotFoundException.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/LineageGraph.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/json/EnumJson.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/Decision.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/AssetType.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/DerivationInput.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/Obligation.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/PolicyRef.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/LineageEdge.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/package-info.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/RelationType.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/error/ApiError.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/AssetRef.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/common/IntendedUse.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/ApiClient.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/ClientController.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/ApiKeyHasher.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/ApiKeyFilter.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/ClientRegistrationResponse.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/ApiKeyGenerator.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/ClientRegistrationService.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/RequestClientContext.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/package-info.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/ApiClientRepository.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/SecurityConfig.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/ApiErrorFactory.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/ClientContext.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/ClientIdHolder.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/GlobalExceptionHandler.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/security/ApiErrorResponseWriter.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/impact/ImpactRequest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/impact/ImpactAnalysisEntity.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/impact/ImpactOutcome.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/impact/ChangeType.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/impact/ChangedDecision.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/impact/AffectedAsset.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/impact/ImpactResult.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/impact/ImpactRequestValidator.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/impact/ImpactAnalysisRepository.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/impact/ImpactAnalysisService.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/impact/ImpactAnalysisController.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/impact/ImpactAnalysisServiceImpl.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/impact/TargetType.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/DecisionAuditStore.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/ComplianceReportService.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/UseDecisionResponse.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/BlockingPath.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/UseDecisionResult.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/BlockingPathBuilder.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/UseDecisionController.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/ComplianceReportServiceImpl.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/PolicyEvaluation.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/package-info.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/UseDecisionServiceImpl.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/CreateUseDecisionRequest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/UseDecisionService.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/UseDecisionRecord.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/AttributionWithPaths.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/ComplianceReport.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/persistence/JpaDecisionAuditStore.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/persistence/DecisionAuditEntity.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/persistence/DecisionAuditRepository.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/decision/ComplianceReportController.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/LicenseGraphApplication.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/DerivationRequest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/EdgeConflict.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/DerivationController.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/DerivationService.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/LineageQueryService.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/DerivationServiceImpl.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/DerivationEdge.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/package-info.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/LineageResponses.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/DerivationResult.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/DerivationEdgeRepository.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/main/java/com/licensegraph/lineage/LineageQueryServiceImpl.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/support/ApiTestBase.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/LicenseGraphApplicationTests.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/asset/PolicyDerivationConflictCheckerTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/asset/AssetApiTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/asset/AssetControllerTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/asset/JpaAssetLookupTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/asset/ConflictFixtures.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/asset/AssetPersistenceRestartTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/asset/PolicyDerivationConflictCheckerIntegrationTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/asset/AssetServiceTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/asset/AssetServiceIntegrationTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/asset/AssetRepositoryTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/policy/PolicyLookupImplTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/policy/PolicyApiTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/policy/PolicyServiceImplTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/policy/PolicyRulesImplTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/policy/PolicyControllerTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/common/SharedContractsTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/security/SecurityWebTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/security/OperationsSecurityApiTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/security/ApiKeyHasherTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/security/ErrorHandlingApiTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/security/ClientIsolationApiTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/security/ClientApiTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/impact/ImpactRequestValidatorTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/impact/ImpactAnalysisApiTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/decision/BlockingPathBuilderTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/decision/UseDecisionApiTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/decision/PolicyEvaluationTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/decision/ComplianceReportControllerTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/decision/UseDecisionControllerTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/decision/ComplianceReportServiceImplTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/decision/persistence/JpaDecisionAuditStoreTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/decision/ComplianceReportApiTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/decision/UseDecisionServiceImplTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/persistence/PostgresRestartApiIntegrationTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/persistence/PostgresSchemaIntegrationTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/lineage/DerivationControllerTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/lineage/DerivationServiceImplTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/lineage/LineageFixtures.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/lineage/LineageQueryServiceImplTest.java">
+</file>
+<file name="/home/runner/work/ASWE_Team_Project/ASWE_Team_Project/src/test/java/com/licensegraph/lineage/DerivationApiTest.java">
+</file>
+</checkstyle>

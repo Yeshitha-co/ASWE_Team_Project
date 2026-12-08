@@ -272,7 +272,7 @@ The release is tagged `v2.0.0-t4` as described in [`docs/release.md`](docs/relea
 
 ## Project board
 
-The first iteration was tracked on the public project [LicenseGraph — T2 First Iteration](https://github.com/users/rileytyh/projects/1). Second-iteration tasks were tracked in the team's work plan and in pull requests, not on a board.
+Both iterations are tracked on the public project [LicenseGraph — T2 and T4](https://github.com/users/rileytyh/projects/1). The T4 cards use the task IDs from the team's work plan (A12–A20, B11–B18, C10–C17, D10–D17, E9–E17), with each member's tasks and their status.
 
 ## Client registration
 
@@ -1110,7 +1110,6 @@ The service does what the T1 proposal describes, with these differences:
 | Operation 5 "records any re-evaluated decisions" | The impact analysis is stored, and the changed decisions are part of it. No new decision records are written, and the original decisions are never changed. | The original decisions stay as they were made, as the proposal requires, and the analysis shows what would change. |
 | Three possible client programs | One client program that combines the CI gate (`gate`) with the report (`report`, Operation 6) and impact analysis (`impact`, Operation 5) | One program shows all six operations in the demo. |
 | A relational database, PostgreSQL in deployment | Cloud SQL PostgreSQL 17 behind Cloud Run, H2 for tests. The schema comes from Hibernate (`ddl-auto: update`), with no migration tool. | See [Schema](#schema). |
-| GitHub Projects for tasks | The first iteration used a GitHub project board. The second iteration was tracked in the team's work plan and pull requests. | |
 
 ## Third-party code
 

@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ComplianceReportController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">LicenseGraph</a> &gt; <a href="index.source.html" class="el_package">com.licensegraph.decision</a> &gt; <span class="el_source">ComplianceReportController.java</span></div><h1>ComplianceReportController.java</h1><pre class="source lang-java linenums">
+package com.licensegraph.decision;
+
+import com.licensegraph.asset.AssetLookup;
+import com.licensegraph.common.AssetRef;
+import com.licensegraph.common.exception.BadRequestException;
+import com.licensegraph.common.exception.ErrorCode;
+import com.licensegraph.common.exception.NotFoundException;
+import com.licensegraph.security.ClientContext;
+import java.util.Map;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * REST controller for read-only asset compliance reports.
+ *
+ * &lt;p&gt;Reports are restricted to the authenticated client's assets.
+ * The endpoint validates the asset version and includeHistory
+ * parameter before invoking the report service.
+ *
+ * &lt;p&gt;AI-assisted: T4 Module D compliance report controller.
+ */
+@RestController
+public class ComplianceReportController {
+
+    private final ComplianceReportService complianceReportService;
+    private final AssetLookup assetLookup;
+    private final ClientContext clientContext;
+
+    /**
+     * Creates the compliance report controller.
+     *
+     * @param complianceReportService generates compliance reports
+     * @param assetLookup retrieves assets within the client's scope
+     * @param clientContext identifies the authenticated client
+     */
+    public ComplianceReportController(
+            ComplianceReportService complianceReportService,
+            AssetLookup assetLookup,
+<span class="fc" id="L42">            ClientContext clientContext) {</span>
+
+<span class="fc" id="L44">        this.complianceReportService = complianceReportService;</span>
+<span class="fc" id="L45">        this.assetLookup = assetLookup;</span>
+<span class="fc" id="L46">        this.clientContext = clientContext;</span>
+<span class="fc" id="L47">    }</span>
+
+    /**
+     * Returns a read-only compliance report for an asset version.
+     *
+     * @param assetId requested asset identifier
+     * @param version requested asset version
+     * @param includeHistory optional full-history setting
+     * @return compliance report containing lineage and restrictions
+     */
+    @GetMapping(
+            &quot;/api/assets/{assetId}/versions/{version}/compliance-report&quot;)
+    public ComplianceReport getComplianceReport(
+            @PathVariable String assetId,
+            @PathVariable String version,
+            @RequestParam(required = false) String includeHistory) {
+
+<span class="pc bpc" id="L64" title="2 of 4 branches missed.">        if (assetId == null || assetId.isBlank()) {</span>
+<span class="nc" id="L65">            throw validationError(</span>
+                    &quot;assetId is required&quot;, &quot;assetId&quot;);
+        }
+
+        int parsedVersion;
+        try {
+<span class="fc" id="L71">            parsedVersion = Integer.parseInt(version);</span>
+<span class="fc" id="L72">        } catch (NumberFormatException ex) {</span>
+<span class="fc" id="L73">            BadRequestException error = validationError(</span>
+                    &quot;version must be a positive integer&quot;, &quot;version&quot;);
+<span class="fc" id="L75">            error.initCause(ex);</span>
+<span class="fc" id="L76">            throw error;</span>
+<span class="fc" id="L77">        }</span>
+
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (parsedVersion &lt; 1) {</span>
+<span class="fc" id="L80">            throw validationError(</span>
+                    &quot;version must be a positive integer&quot;, &quot;version&quot;);
+        }
+
+<span class="fc" id="L84">        boolean fullHistory = false;</span>
+
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (includeHistory != null) {</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">            if (&quot;true&quot;.equals(includeHistory)) {</span>
+<span class="fc" id="L88">                fullHistory = true;</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">            } else if (!&quot;false&quot;.equals(includeHistory)) {</span>
+<span class="fc" id="L90">                throw validationError(</span>
+                        &quot;includeHistory must be true or false&quot;,
+                        &quot;includeHistory&quot;);
+            }
+        }
+
+<span class="fc" id="L96">        String clientId = clientContext.currentClientId();</span>
+<span class="fc" id="L97">        AssetRef target = new AssetRef(assetId, parsedVersion);</span>
+
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (assetLookup.findAsset(clientId, target).isEmpty()) {</span>
+<span class="fc" id="L100">            throw NotFoundException.asset(target.toString());</span>
+        }
+
+<span class="fc" id="L103">        return complianceReportService.report(</span>
+                clientId,
+                target,
+                fullHistory);
+    }
+
+    /**
+     * Creates a standard input validation error.
+     *
+     * @param message explanation of invalid input
+     * @param field field containing the invalid value
+     * @return bad request exception with field details
+     */
+    private static BadRequestException validationError(
+            String message, String field) {
+
+<span class="fc" id="L119">        return new BadRequestException(</span>
+                ErrorCode.VALIDATION_ERROR,
+                message,
+<span class="fc" id="L122">                Map.of(&quot;field&quot;, field));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

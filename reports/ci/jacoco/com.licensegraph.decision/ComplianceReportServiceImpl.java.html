@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ComplianceReportServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">LicenseGraph</a> &gt; <a href="index.source.html" class="el_package">com.licensegraph.decision</a> &gt; <span class="el_source">ComplianceReportServiceImpl.java</span></div><h1>ComplianceReportServiceImpl.java</h1><pre class="source lang-java linenums">
+package com.licensegraph.decision;
+
+import com.licensegraph.asset.AssetLookup;
+import com.licensegraph.asset.AssetView;
+import com.licensegraph.asset.PolicyConflict;
+import com.licensegraph.common.AssetRef;
+import com.licensegraph.common.IntendedUse;
+import com.licensegraph.common.LineageEdge;
+import com.licensegraph.common.LineageGraph;
+import com.licensegraph.common.Obligation;
+import com.licensegraph.common.exception.NotFoundException;
+import com.licensegraph.lineage.LineageQueryService;
+import com.licensegraph.policy.PolicyLookup;
+import com.licensegraph.policy.PolicyRules;
+import com.licensegraph.policy.PolicyView;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.springframework.stereotype.Service;
+
+/**
+ * Builds read-only compliance reports for an asset and its lineage.
+ *
+ * &lt;p&gt;Collects ancestry, attached policies, effective restrictions,
+ * license obligations with lineage paths, and stored decision history.
+ *
+ * &lt;p&gt;AI-assisted: T4 Module D implementation for ancestry,
+ * restrictions, attribution paths, and decision history.
+ */
+@Service
+public class ComplianceReportServiceImpl implements ComplianceReportService {
+
+    private final AssetLookup assetLookup;
+    private final LineageQueryService lineageQueryService;
+    private final UseDecisionService useDecisionService;
+    private final PolicyLookup policyLookup;
+    private final PolicyRules policyRules;
+    private final DecisionAuditStore decisionAuditStore;
+
+    /**
+     * Creates the compliance report service.
+     *
+     * @param assetLookup retrieves client-scoped assets
+     * @param lineageQueryService retrieves ancestry graphs
+     * @param useDecisionService evaluates effective restrictions
+     * @param policyLookup retrieves client-scoped policies
+     * @param policyRules calculates and merges obligations
+     * @param decisionAuditStore retrieves stored decision records
+     */
+    public ComplianceReportServiceImpl(
+            AssetLookup assetLookup,
+            LineageQueryService lineageQueryService,
+            UseDecisionService useDecisionService,
+            PolicyLookup policyLookup,
+            PolicyRules policyRules,
+<span class="fc" id="L61">            DecisionAuditStore decisionAuditStore) {</span>
+
+<span class="fc" id="L63">        this.assetLookup = assetLookup;</span>
+<span class="fc" id="L64">        this.lineageQueryService = lineageQueryService;</span>
+<span class="fc" id="L65">        this.useDecisionService = useDecisionService;</span>
+<span class="fc" id="L66">        this.policyLookup = policyLookup;</span>
+<span class="fc" id="L67">        this.policyRules = policyRules;</span>
+<span class="fc" id="L68">        this.decisionAuditStore = decisionAuditStore;</span>
+<span class="fc" id="L69">    }</span>
+
+    /**
+     * Builds a read-only compliance report for an asset version.
+     *
+     * @param clientId authenticated client identifier
+     * @param asset requested asset version
+     * @param includeHistory whether all stored decisions are requested
+     * @return compliance report with ancestry, restrictions,
+     *         obligations, and recorded decisions
+     */
+    @Override
+    public ComplianceReport report(
+            String clientId,
+            AssetRef asset,
+            boolean includeHistory) {
+
+        // D12: Retrieve ancestry and include the target asset.
+<span class="fc" id="L87">        LineageGraph graph =</span>
+<span class="fc" id="L88">                lineageQueryService.findAncestors(clientId, asset);</span>
+
+<span class="fc" id="L90">        Set&lt;AssetRef&gt; references = new HashSet&lt;&gt;(graph.nodes());</span>
+<span class="fc" id="L91">        references.add(asset);</span>
+
+<span class="fc" id="L93">        List&lt;AssetRef&gt; orderedReferences = references.stream()</span>
+<span class="fc" id="L94">                .sorted(Comparator.comparing(AssetRef::assetId)</span>
+<span class="fc" id="L95">                        .thenComparingInt(AssetRef::version))</span>
+<span class="fc" id="L96">                .toList();</span>
+
+<span class="fc" id="L98">        List&lt;AssetView&gt; assets = new ArrayList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        for (AssetRef reference : orderedReferences) {</span>
+<span class="fc" id="L101">            AssetView assetView = assetLookup</span>
+<span class="fc" id="L102">                    .findAsset(clientId, reference)</span>
+<span class="fc" id="L103">                    .orElseThrow(() -&gt;</span>
+<span class="fc" id="L104">                            NotFoundException.asset(reference.toString()));</span>
+
+<span class="fc" id="L106">            assets.add(assetView);</span>
+<span class="fc" id="L107">        }</span>
+
+        // D12: Preserve derivation edges and their relations.
+<span class="fc" id="L110">        final List&lt;LineageEdge&gt; derivations = graph.edges();</span>
+
+        // D13: Evaluate all intended uses without recording decisions.
+<span class="fc" id="L113">        Map&lt;IntendedUse, UseDecisionResult&gt; restrictions =</span>
+                new LinkedHashMap&lt;&gt;();
+
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        for (IntendedUse use : IntendedUse.values()) {</span>
+<span class="fc" id="L117">            UseDecisionResult result =</span>
+<span class="fc" id="L118">                    useDecisionService.evaluate(clientId, asset, use);</span>
+
+<span class="fc" id="L120">            restrictions.put(use, result);</span>
+        }
+
+        // D14: Collect obligations from all attached policies.
+<span class="fc" id="L124">        List&lt;Obligation&gt; allObligations = new ArrayList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        for (AssetView assetView : assets) {</span>
+<span class="fc" id="L127">            PolicyView policyView = policyLookup</span>
+<span class="fc" id="L128">                    .findPolicy(clientId, assetView.policy())</span>
+<span class="pc" id="L129">                    .orElseThrow(() -&gt; NotFoundException.policy(</span>
+<span class="nc" id="L130">                            assetView.policy().toString()));</span>
+
+<span class="fc" id="L132">            allObligations.addAll(</span>
+<span class="fc" id="L133">                    policyRules.obligations(assetView.ref(), policyView));</span>
+<span class="fc" id="L134">        }</span>
+
+        // D14: Remove duplicate obligations by type and source.
+<span class="fc" id="L137">        List&lt;Obligation&gt; uniqueObligations =</span>
+<span class="fc" id="L138">                policyRules.mergeObligations(allObligations);</span>
+
+<span class="fc" id="L140">        List&lt;AttributionWithPaths&gt; attributions = new ArrayList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        for (Obligation obligation : uniqueObligations) {</span>
+<span class="fc" id="L143">            List&lt;List&lt;AssetRef&gt;&gt; paths =</span>
+<span class="fc" id="L144">                    findAllPaths(graph, asset, obligation.source());</span>
+
+<span class="fc" id="L146">            attributions.add(</span>
+                    new AttributionWithPaths(obligation, paths));
+<span class="fc" id="L148">        }</span>
+
+        // D15-A: Retrieve previously recorded decisions for this asset.
+        // This is read-only and does not create new audit records.
+<span class="fc" id="L152">        List&lt;UseDecisionRecord&gt; storedDecisions =</span>
+<span class="fc" id="L153">                decisionAuditStore.findByTarget(clientId, asset);</span>
+
+        // Sort recorded decisions from newest to oldest.
+<span class="fc" id="L156">        List&lt;UseDecisionRecord&gt; orderedDecisions =</span>
+<span class="fc" id="L157">                storedDecisions.stream()</span>
+<span class="fc" id="L158">                        .sorted(Comparator</span>
+<span class="fc" id="L159">                                .comparing(UseDecisionRecord::evaluatedAt)</span>
+<span class="fc" id="L160">                                .reversed()</span>
+<span class="fc" id="L161">                                .thenComparing(UseDecisionRecord::decisionId))</span>
+<span class="fc" id="L162">                        .toList();</span>
+
+        List&lt;UseDecisionRecord&gt; selectedDecisions;
+
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        if (includeHistory) {</span>
+            // Return every previously recorded decision.
+<span class="fc" id="L168">            selectedDecisions = orderedDecisions;</span>
+
+        } else {
+            // Return only the newest decision for each intended use.
+<span class="fc" id="L172">            Map&lt;IntendedUse, UseDecisionRecord&gt; latest = new LinkedHashMap&lt;&gt;();</span>
+
+<span class="fc bfc" id="L174" title="All 2 branches covered.">            for (UseDecisionRecord record : orderedDecisions) {</span>
+<span class="fc" id="L175">                latest.putIfAbsent(record.result().use(), record);</span>
+<span class="fc" id="L176">            }</span>
+
+<span class="fc" id="L178">            selectedDecisions = List.copyOf(latest.values());</span>
+        }
+
+
+        // Convert stored records into the existing API response format.
+<span class="fc" id="L183">        List&lt;UseDecisionResponse&gt; decisionHistory =</span>
+<span class="fc" id="L184">                selectedDecisions.stream()</span>
+<span class="fc" id="L185">                        .map(UseDecisionResponse::from)</span>
+<span class="fc" id="L186">                        .toList();</span>
+
+        // D15-B: Retrieve unresolved conflicts from Module C.
+
+<span class="fc" id="L190">        List&lt;PolicyConflict&gt; conflicts =</span>
+<span class="fc" id="L191">                lineageQueryService.findConflicts(clientId, references);</span>
+
+<span class="fc" id="L193">        return new ComplianceReport(</span>
+                asset,
+                assets,
+                derivations,
+                restrictions,
+                attributions,
+                decisionHistory,
+                conflicts);
+
+    }
+
+    /**
+     * Finds every lineage path from a target to an obligation source.
+     *
+     * &lt;p&gt;Derivation edges point from input to output, so the
+     * traversal follows edges backward toward their inputs.
+     *
+     * @param graph ancestry graph
+     * @param target requested asset
+     * @param source source of an obligation
+     * @return all paths from target to source
+     */
+    private static List&lt;List&lt;AssetRef&gt;&gt; findAllPaths(
+            LineageGraph graph,
+            AssetRef target,
+            AssetRef source) {
+
+<span class="fc" id="L220">        List&lt;List&lt;AssetRef&gt;&gt; paths = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L221">        List&lt;AssetRef&gt; currentPath = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L222">        Set&lt;AssetRef&gt; visited = new HashSet&lt;&gt;();</span>
+
+<span class="fc" id="L224">        collectPaths(</span>
+                graph,
+                target,
+                source,
+                currentPath,
+                visited,
+                paths);
+
+<span class="fc" id="L232">        return paths;</span>
+    }
+
+    /**
+     * Recursively explores all reverse lineage paths.
+     *
+     * &lt;p&gt;Tracking nodes in the current path prevents cycles
+     * without eliminating alternative diamond paths.
+     *
+     * @param graph ancestry graph
+     * @param current current asset
+     * @param source desired obligation source
+     * @param currentPath path being explored
+     * @param visited nodes in the current path
+     * @param paths collected paths
+     */
+    private static void collectPaths(
+            LineageGraph graph,
+            AssetRef current,
+            AssetRef source,
+            List&lt;AssetRef&gt; currentPath,
+            Set&lt;AssetRef&gt; visited,
+            List&lt;List&lt;AssetRef&gt;&gt; paths) {
+
+<span class="pc bpc" id="L256" title="1 of 2 branches missed.">        if (!visited.add(current)) {</span>
+<span class="nc" id="L257">            return;</span>
+        }
+
+<span class="fc" id="L260">        currentPath.add(current);</span>
+
+<span class="fc bfc" id="L262" title="All 2 branches covered.">        if (current.equals(source)) {</span>
+<span class="fc" id="L263">            paths.add(List.copyOf(currentPath));</span>
+        } else {
+<span class="fc" id="L265">            List&lt;AssetRef&gt; parents = graph.edges().stream()</span>
+<span class="fc" id="L266">                    .filter(edge -&gt; edge.output().equals(current))</span>
+<span class="fc" id="L267">                    .map(LineageEdge::input)</span>
+<span class="fc" id="L268">                    .distinct()</span>
+<span class="fc" id="L269">                    .sorted(Comparator.comparing(AssetRef::assetId)</span>
+<span class="fc" id="L270">                            .thenComparingInt(AssetRef::version))</span>
+<span class="fc" id="L271">                    .toList();</span>
+
+<span class="fc bfc" id="L273" title="All 2 branches covered.">            for (AssetRef parent : parents) {</span>
+<span class="fc" id="L274">                collectPaths(</span>
+                        graph,
+                        parent,
+                        source,
+                        currentPath,
+                        visited,
+                        paths);
+<span class="fc" id="L281">            }</span>
+        }
+
+        // Backtrack so other branches can reuse this ancestor.
+<span class="fc" id="L285">        currentPath.remove(currentPath.size() - 1);</span>
+<span class="fc" id="L286">        visited.remove(current);</span>
+<span class="fc" id="L287">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

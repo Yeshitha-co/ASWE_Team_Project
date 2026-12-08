@@ -1,6 +1,6 @@
 # CI reports for the tagged release
 
-This directory is empty on purpose. E14 asks for the reports from the GitHub Actions run of the release commit, not a laptop run copied in early.
+The files in this directory are the GitHub Actions artifact recorded in [SOURCE.md](SOURCE.md). They are not a laptop run. `pmd.html` was not in that artifact; `pmd.xml` is.
 
 After Actions completes on the commit that will be tagged `v2.0.0-t4`:
 

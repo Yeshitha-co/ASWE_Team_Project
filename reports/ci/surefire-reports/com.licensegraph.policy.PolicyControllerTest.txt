@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.licensegraph.policy.PolicyControllerTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.539 s -- in com.licensegraph.policy.PolicyControllerTest

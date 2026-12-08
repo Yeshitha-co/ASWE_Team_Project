@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.licensegraph.impact.ImpactAnalysisApiTest
+-------------------------------------------------------------------------------
+Tests run: 26, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.713 s -- in com.licensegraph.impact.ImpactAnalysisApiTest
