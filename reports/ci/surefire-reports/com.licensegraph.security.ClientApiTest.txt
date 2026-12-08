@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.licensegraph.security.ClientApiTest
+-------------------------------------------------------------------------------
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.731 s -- in com.licensegraph.security.ClientApiTest

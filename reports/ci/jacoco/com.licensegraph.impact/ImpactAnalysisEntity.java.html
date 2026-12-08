@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ImpactAnalysisEntity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">LicenseGraph</a> &gt; <a href="index.source.html" class="el_package">com.licensegraph.impact</a> &gt; <span class="el_source">ImpactAnalysisEntity.java</span></div><h1>ImpactAnalysisEntity.java</h1><pre class="source lang-java linenums">package com.licensegraph.impact;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.Table;
+import java.time.Instant;
+
+/**
+ * AI-assisted: One stored impact analysis (C14). Insert-only: rows are never updated.
+ *
+ * &lt;p&gt;The full {@link ImpactResult} is kept as JSON, the same approach Module D uses for
+ * decision history. Only the columns used for lookups are separate.
+ */
+@Entity
+@Table(name = &quot;impact_analysis&quot;,
+        indexes = @Index(name = &quot;ix_impact_by_client&quot;, columnList = &quot;client_id, impact_id&quot;))
+public class ImpactAnalysisEntity {
+
+    @Id
+    @Column(name = &quot;impact_id&quot;, nullable = false, length = 36)
+    private String impactId;
+
+    @Column(name = &quot;client_id&quot;, nullable = false)
+    private String clientId;
+
+    @Column(name = &quot;created_at&quot;, nullable = false)
+    private Instant createdAt;
+
+    @Column(name = &quot;result_json&quot;, nullable = false, columnDefinition = &quot;text&quot;)
+    private String resultJson;
+
+    /** Required by JPA; not used by application code. */
+<span class="fc" id="L35">    protected ImpactAnalysisEntity() {</span>
+        // Hibernate creates instances through this constructor.
+<span class="fc" id="L37">    }</span>
+
+    /** Creates a row for a finished analysis. */
+<span class="fc" id="L40">    ImpactAnalysisEntity(String impactId, String clientId, Instant createdAt, String resultJson) {</span>
+<span class="fc" id="L41">        this.impactId = impactId;</span>
+<span class="fc" id="L42">        this.clientId = clientId;</span>
+<span class="fc" id="L43">        this.createdAt = createdAt;</span>
+<span class="fc" id="L44">        this.resultJson = resultJson;</span>
+<span class="fc" id="L45">    }</span>
+
+    String getResultJson() {
+<span class="fc" id="L48">        return resultJson;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UseDecisionServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">LicenseGraph</a> &gt; <a href="index.source.html" class="el_package">com.licensegraph.decision</a> &gt; <span class="el_source">UseDecisionServiceImpl.java</span></div><h1>UseDecisionServiceImpl.java</h1><pre class="source lang-java linenums">
+package com.licensegraph.decision;
+
+import com.licensegraph.asset.AssetLookup;
+import com.licensegraph.asset.AssetView;
+import com.licensegraph.common.AssetRef;
+import com.licensegraph.common.Decision;
+import com.licensegraph.common.IntendedUse;
+import com.licensegraph.common.LineageGraph;
+import com.licensegraph.common.Obligation;
+import com.licensegraph.common.PolicyRef;
+import com.licensegraph.common.exception.NotFoundException;
+import com.licensegraph.lineage.LineageQueryService;
+import com.licensegraph.policy.PolicyLookup;
+import com.licensegraph.policy.PolicyRules;
+import com.licensegraph.policy.PolicyView;
+import com.licensegraph.policy.RuleOutcome;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.springframework.stereotype.Service;
+
+/**
+ * Implements lineage-aware use decision evaluation for Module D.
+ *
+ * &lt;p&gt;Coordinates asset lookup (Module B), policy evaluation (Module A),
+ * and lineage queries (Module C) to determine whether a requested use
+ * is permitted for an asset and its ancestors.
+ *
+ * &lt;p&gt;The service combines policy outcomes, identifies blocking paths,
+ * and collects applicable license obligations. Evaluation and audit
+ * persistence are kept separate so decisions can be evaluated
+ * without modifying stored data.
+ *
+ * &lt;p&gt;AI-assisted: AI assistance was used to review the decision
+ * evaluation implementation, refine documentation, organize imports,
+ * resolve Checkstyle warnings, and implement hypothetical policy
+ * replacements for T4 impact analysis.
+ */
+@Service
+public class UseDecisionServiceImpl implements UseDecisionService {
+
+    private final AssetLookup assetLookup;
+    private final PolicyLookup policyLookup;
+    private final PolicyRules policyRules;
+    private final LineageQueryService lineageQueryService;
+
+    private final PolicyEvaluation policyEvaluation;
+    private final BlockingPathBuilder blockingPathBuilder;
+    private final DecisionAuditStore decisionAuditStore;
+
+    /**
+     * Creates the decision service with its required collaborators.
+     *
+     * @param assetLookup retrieves stored asset versions
+     * @param policyLookup retrieves the policies attached to assets
+     * @param policyRules evaluates permissions and obligations
+     * @param lineageQueryService retrieves an asset's ancestry graph
+     * @param decisionAuditStore persists completed decision records
+     */
+    public UseDecisionServiceImpl(
+            AssetLookup assetLookup,
+            PolicyLookup policyLookup,
+            PolicyRules policyRules,
+            LineageQueryService lineageQueryService,
+<span class="fc" id="L68">            DecisionAuditStore decisionAuditStore) {</span>
+
+<span class="fc" id="L70">        this.assetLookup = assetLookup;</span>
+<span class="fc" id="L71">        this.policyLookup = policyLookup;</span>
+<span class="fc" id="L72">        this.policyRules = policyRules;</span>
+<span class="fc" id="L73">        this.lineageQueryService = lineageQueryService;</span>
+<span class="fc" id="L74">        this.decisionAuditStore = decisionAuditStore;</span>
+
+<span class="fc" id="L76">        this.policyEvaluation = new PolicyEvaluation();</span>
+<span class="fc" id="L77">        this.blockingPathBuilder = new BlockingPathBuilder();</span>
+<span class="fc" id="L78">    }</span>
+
+    /**
+     * Evaluates an intended use across the target asset's lineage.
+     *
+     * &lt;p&gt;Checks the original policy associated with each asset in
+     * the ancestry graph. Any denying policy contributes a blocking
+     * path from the target to the restricting asset.
+     *
+     * &lt;p&gt;This method is read-only and does not persist a decision.
+     *
+     * @param clientId authenticated client identifier
+     * @param target asset version being evaluated
+     * @param use intended use being evaluated
+     * @return combined decision, blocking paths, evaluated policies,
+     *         and applicable obligations
+     * @throws NotFoundException if an asset or its policy cannot be found
+     */
+    @Override
+    public UseDecisionResult evaluate(
+            String clientId,
+            AssetRef target,
+            IntendedUse use) {
+
+        // Evaluate using the original policies without replacements.
+<span class="fc" id="L103">        return evaluateWithReplacements(</span>
+                clientId,
+                target,
+                use,
+<span class="fc" id="L107">                Map.of());</span>
+    }
+
+    /**
+     * Evaluates an intended use with hypothetical policy replacements.
+     *
+     * &lt;p&gt;AI-assisted: Reuses the existing lineage-aware evaluation
+     * logic while allowing policy versions to be substituted.
+     * For example, license-A:v1 can be evaluated as license-A:v2.
+     *
+     * &lt;p&gt;The method does not modify any stored asset, policy,
+     * or decision audit record.
+     *
+     * @param clientId authenticated client identifier
+     * @param target asset version being evaluated
+     * @param use intended use being evaluated
+     * @param replacements original policies mapped to replacement policies
+     * @return hypothetical use decision without persisting it
+     * @throws NotFoundException if a required asset or policy cannot be found
+     */
+    @Override
+    public UseDecisionResult evaluateWithReplacements(
+            String clientId,
+            AssetRef target,
+            IntendedUse use,
+            Map&lt;PolicyRef, PolicyRef&gt; replacements) {
+
+        // Retrieve the lineage and include the target even if it
+        // is not explicitly present in the ancestor graph.
+<span class="fc" id="L136">        LineageGraph graph =</span>
+<span class="fc" id="L137">                lineageQueryService.findAncestors(clientId, target);</span>
+
+<span class="fc" id="L139">        Set&lt;AssetRef&gt; assets = new HashSet&lt;&gt;(graph.nodes());</span>
+<span class="fc" id="L140">        assets.add(target);</span>
+
+        // Collect individual policy evaluations before combining
+        // them into the final decision.
+<span class="fc" id="L144">        List&lt;RuleOutcome&gt; outcomes = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L145">        List&lt;PolicyRef&gt; evaluatedPolicies = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L146">        List&lt;Obligation&gt; allObligations = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L147">        List&lt;BlockingPath&gt; blockingPaths = new ArrayList&lt;&gt;();</span>
+
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        for (AssetRef asset : assets) {</span>
+
+            // Resolve the asset within the authenticated client's scope.
+<span class="fc" id="L152">            AssetView assetView =</span>
+<span class="fc" id="L153">                    assetLookup.findAsset(clientId, asset)</span>
+<span class="fc" id="L154">                            .orElseThrow(() -&gt;</span>
+<span class="fc" id="L155">                                    NotFoundException.asset(asset.toString()));</span>
+
+            // Use a hypothetical policy if a replacement was supplied.
+            // Otherwise, retain the asset's original policy.
+<span class="fc" id="L159">            PolicyRef originalPolicy = assetView.policy();</span>
+<span class="fc" id="L160">            PolicyRef effectivePolicy =</span>
+<span class="fc" id="L161">                    replacements.getOrDefault(</span>
+                            originalPolicy,
+                            originalPolicy);
+
+<span class="fc" id="L165">            evaluatedPolicies.add(effectivePolicy);</span>
+
+            // Resolve the selected policy using the same client scope.
+<span class="fc" id="L168">            PolicyView policyView =</span>
+<span class="fc" id="L169">                    policyLookup.findPolicy(clientId, effectivePolicy)</span>
+<span class="fc" id="L170">                            .orElseThrow(() -&gt;</span>
+<span class="fc" id="L171">                                    NotFoundException.policy(</span>
+<span class="fc" id="L172">                                            effectivePolicy.toString()));</span>
+
+            // Evaluate the selected policy for the requested use.
+<span class="fc" id="L175">            RuleOutcome outcome = policyRules.check(policyView, use);</span>
+<span class="fc" id="L176">            outcomes.add(outcome);</span>
+
+            // A denying policy contributes a blocking path explaining
+            // which asset and policy caused the restriction.
+<span class="fc bfc" id="L180" title="All 2 branches covered.">            if (!outcome.allowed()) {</span>
+<span class="fc" id="L181">                BlockingPath blockingPath = blockingPathBuilder.build(</span>
+                        graph,
+                        target,
+                        asset,
+                        effectivePolicy,
+<span class="fc" id="L186">                        outcome.blockingField());</span>
+
+<span class="fc" id="L188">                blockingPaths.add(blockingPath);</span>
+            }
+
+            // Collect obligations from the selected policy.
+            // Obligations are reported even when the result is DENY.
+<span class="fc" id="L193">            List&lt;Obligation&gt; obligations =</span>
+<span class="fc" id="L194">                    policyRules.obligations(asset, policyView);</span>
+
+<span class="fc" id="L196">            allObligations.addAll(obligations);</span>
+<span class="fc" id="L197">        }</span>
+
+        // Any denying policy makes the combined result DENY.
+<span class="fc" id="L200">        Decision finalDecision = policyEvaluation.evaluate(outcomes);</span>
+
+        // Merge duplicate obligations using Module A's rules.
+<span class="fc" id="L203">        List&lt;Obligation&gt; mergedObligations =</span>
+<span class="fc" id="L204">                policyRules.mergeObligations(allObligations);</span>
+
+<span class="fc" id="L206">        return new UseDecisionResult(</span>
+                target,
+                use,
+                finalDecision,
+                blockingPaths,
+                evaluatedPolicies,
+                mergedObligations);
+    }
+
+    /**
+     * Evaluates a requested use and persists the completed result.
+     *
+     * &lt;p&gt;Delegates evaluation to {@link #evaluate} and saves the
+     * result using {@link DecisionAuditStore}.
+     *
+     * &lt;p&gt;Unlike evaluate() and evaluateWithReplacements(),
+     * this method creates an audit record.
+     *
+     * @param clientId authenticated client identifier
+     * @param target asset version being evaluated
+     * @param use intended use being evaluated
+     * @return persisted decision record containing its ID, timestamp,
+     *         and evaluation result
+     */
+    @Override
+    public UseDecisionRecord decideAndRecord(
+            String clientId,
+            AssetRef target,
+            IntendedUse use) {
+
+<span class="fc" id="L236">        UseDecisionResult result = evaluate(clientId, target, use);</span>
+
+<span class="fc" id="L238">        return decisionAuditStore.save(clientId, result);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

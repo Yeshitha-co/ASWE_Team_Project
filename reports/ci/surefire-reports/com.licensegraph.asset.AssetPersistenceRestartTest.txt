@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.licensegraph.asset.AssetPersistenceRestartTest
+-------------------------------------------------------------------------------
+Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.398 s -- in com.licensegraph.asset.AssetPersistenceRestartTest
