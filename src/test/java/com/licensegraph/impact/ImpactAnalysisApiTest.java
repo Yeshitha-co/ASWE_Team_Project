@@ -3,11 +3,16 @@ package com.licensegraph.impact;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.equalToIgnoringCase;
 import static org.hamcrest.Matchers.hasSize;
 
 import com.licensegraph.support.ApiTestBase;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * AI-assisted: REST Assured API tests for Operation 5 (C15, C17).
@@ -227,6 +232,122 @@ class ImpactAnalysisApiTest extends ApiTestBase {
                 .post("/api/impact-analyses")
                 .then()
                 .statusCode(401);
+    }
+
+    @Test
+    void policyReplacedTurnsStoredAllowIntoDeny() {
+        asCaller()
+                .contentType("application/json")
+                .body("""
+                        { "assetId": "dataset-X", "version": 1, "type": "dataset",
+                          "policyId": "license-A", "policyVersion": 2 }
+                        """)
+                .when()
+                .post("/api/assets")
+                .then()
+                .statusCode(201);
+        String allowDecisionId = asCaller()
+                .contentType("application/json")
+                .body("""
+                        { "assetId": "dataset-X", "version": 1, "intendedUse": "commercial" }
+                        """)
+                .when()
+                .post("/api/use-decisions")
+                .then()
+                .statusCode(201)
+                .body("result.decision", equalToIgnoringCase("allow"))
+                .extract()
+                .path("decisionId");
+
+        postImpact("""
+                { "targetType": "policy", "targetId": "license-A", "previousVersion": 2,
+                  "currentVersion": 3, "changeType": "policy-replaced" }
+                """)
+                .statusCode(201)
+                .body("affectedCount", equalTo(1))
+                .body("changedDecisions", hasSize(1))
+                .body("changedDecisions[0].decisionId", equalTo(allowDecisionId))
+                .body("changedDecisions[0].oldResult", equalTo("allow"))
+                .body("changedDecisions[0].newResult", equalTo("deny"));
+    }
+
+    @Test
+    void diamondListsEachAssetOnceWithShortestPath() {
+        registerAsset("model-D", "model", "license-B");
+        registerAsset("model-E", "model", "license-B");
+        recordDerivation("model-D", "dataset-A", "trained-on");
+        recordDerivation("model-E", "model-B", "derived-from");
+        recordDerivation("model-E", "model-D", "derived-from");
+
+        postImpact(WITHDRAW_DATASET_A)
+                .statusCode(201)
+                .body("affectedCount", equalTo(5))
+                .body("affectedAssets.asset.assetId",
+                        contains("dataset-A", "model-B", "model-D", "model-C", "model-E"))
+                .body("affectedAssets[4].path.assetId",
+                        contains("model-E", "model-B", "dataset-A"));
+    }
+
+    @Test
+    void policyWithNoAssetsAffectsNothing() {
+        postImpact("""
+                { "targetType": "policy", "targetId": "license-A", "previousVersion": 3,
+                  "currentVersion": 2, "changeType": "policy-replaced" }
+                """)
+                .statusCode(201)
+                .body("affectedCount", equalTo(0))
+                .body("changedDecisions", hasSize(0));
+    }
+
+    @Test
+    void anotherClientsAssetIs404() {
+        String otherKey = registerAnotherClient().jsonPath().getString("apiKey");
+
+        given()
+                .header("X-API-Key", otherKey)
+                .contentType("application/json")
+                .body(WITHDRAW_DATASET_A)
+                .when()
+                .post("/api/impact-analyses")
+                .then()
+                .statusCode(404)
+                .body("code", equalTo("ASSET_NOT_FOUND"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidBodies")
+    void invalidFieldGives400(String name, String body) {
+        postImpact(body)
+                .statusCode(400)
+                .body("code", equalTo("VALIDATION_ERROR"));
+    }
+
+    static Stream<Arguments> invalidBodies() {
+        return Stream.of(
+                Arguments.of("unknown targetType", """
+                        { "targetType": "banana", "targetId": "dataset-A",
+                          "previousVersion": 1, "changeType": "asset-withdrawn" }"""),
+                Arguments.of("missing targetType", """
+                        { "targetId": "dataset-A", "previousVersion": 1,
+                          "changeType": "asset-withdrawn" }"""),
+                Arguments.of("blank targetId", """
+                        { "targetType": "asset", "targetId": "  ",
+                          "previousVersion": 1, "changeType": "asset-withdrawn" }"""),
+                Arguments.of("negative previousVersion", """
+                        { "targetType": "asset", "targetId": "dataset-A",
+                          "previousVersion": -1, "changeType": "asset-withdrawn" }"""),
+                Arguments.of("missing previousVersion", """
+                        { "targetType": "asset", "targetId": "dataset-A",
+                          "changeType": "asset-withdrawn" }"""),
+                Arguments.of("non-numeric previousVersion", """
+                        { "targetType": "asset", "targetId": "dataset-A",
+                          "previousVersion": "one", "changeType": "asset-withdrawn" }"""),
+                Arguments.of("unknown changeType", """
+                        { "targetType": "asset", "targetId": "dataset-A",
+                          "previousVersion": 1, "changeType": "asset-deleted" }"""),
+                Arguments.of("missing changeType", """
+                        { "targetType": "asset", "targetId": "dataset-A",
+                          "previousVersion": 1 }"""));
     }
 
     // Helpers

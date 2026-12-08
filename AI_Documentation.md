@@ -68,6 +68,12 @@ The table below records token usage for both tools during the project developmen
 | Yeshitha Bhuvanesh | A.  Policy Registry and Use Rules | ChatGPT (OpenAI) | ~360K |
 | Riley Tang | E. Platform and Security | Claude | 200k |
 
+### T4 Module C, December 1 to 7, 2026
+
+Srishti used Claude in several chat sessions.
+
+The sessions added the impact analysis endpoint (Operation 5), the `findConflicts` method for Module D, the impact tests, and the Module C partitions document. Every class written with Claude starts its Javadoc with `AI-assisted:`.
+
 ### T4 Module E, December 3, 2026
 
 Riley used Cursor with Grok in two sessions.
