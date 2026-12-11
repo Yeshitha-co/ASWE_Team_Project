@@ -1,6 +1,6 @@
 # LicenseGraph T5 mentor drive guide
 
-This guide is for an independent mentor-driven run. Give the mentor the shaded client JAR (or repository/build instructions), the service URL, and the canonical sample manifest. The mentor should type and run the commands themselves.
+This guide is for an independent mentor-driven run. Give the mentor the shaded client JAR (or repository/build instructions), the service URL, and the canonical sample manifest. The mentor should type and run the commands themselves. The team sequence is in [T5_Team_Demo_Runbook.md](T5_Team_Demo_Runbook.md).
 
 ## Service and client
 - Service URL: `https://licensegraph-3ap32tan3a-ue.a.run.app`
