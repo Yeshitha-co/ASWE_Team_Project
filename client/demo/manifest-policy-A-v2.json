@@ -1,0 +1,16 @@
+{
+  "policies": [
+    {
+      "policyId": "load-license-A",
+      "version": 2,
+      "commercialUse": true,
+      "redistribution": true,
+      "derivatives": true,
+      "aiTraining": true,
+      "attributionRequired": true,
+      "shareAlike": false
+    }
+  ],
+  "assets": [],
+  "derivations": []
+}
