@@ -1,0 +1,45 @@
+{
+  "policies": [
+    {
+      "policyId": "laptop2-license-X",
+      "version": 1,
+      "commercialUse": true,
+      "redistribution": true,
+      "derivatives": true,
+      "aiTraining": true,
+      "attributionRequired": false,
+      "shareAlike": false
+    }
+  ],
+  "assets": [
+    {
+      "assetId": "Laptop2-Dataset-X",
+      "version": 1,
+      "type": "dataset",
+      "policyId": "laptop2-license-X",
+      "policyVersion": 1
+    },
+    {
+      "assetId": "Laptop2-Model-Y",
+      "version": 1,
+      "type": "model",
+      "policyId": "laptop2-license-X",
+      "policyVersion": 1
+    }
+  ],
+  "derivations": [
+    {
+      "output": {
+        "assetId": "Laptop2-Model-Y",
+        "version": 1
+      },
+      "inputs": [
+        {
+          "assetId": "Laptop2-Dataset-X",
+          "version": 1,
+          "relation": "trained-on"
+        }
+      ]
+    }
+  ]
+}

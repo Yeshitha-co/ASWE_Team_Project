@@ -1,45 +1,53 @@
-# Mentor drive guide
+# LicenseGraph T5 mentor drive guide
 
-The public service URL is `https://licensegraph-3ap32tan3a-ue.a.run.app`. Revision `licensegraph-00004-4xv` serves impact analysis and the compliance report, and both calls are in the Postman collection.
+This guide is for an independent mentor-driven run. Give the mentor the shaded client JAR (or repository/build instructions), the service URL, and the canonical sample manifest. The mentor should type and run the commands themselves. The team sequence is in [T5_Team_Demo_Runbook.md](T5_Team_Demo_Runbook.md).
 
-The mentor does not need a Google account to call the API. GCP project access is optional and separate.
+## Service and client
+- Service URL: `https://licensegraph-3ap32tan3a-ue.a.run.app`
+- JAR path from repository root: `client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar`
+- Java 17 required.
+- Build if needed: `mvn -f client/pom.xml clean package`
+- Use the repository's canonical `client/demo/manifest.json`. Do not use the old `manifest-team-laptop1.json` path in this guide. If the mentor is given the manifest outside the repository, adjust the path.
+- Commands are shown in PowerShell. The Java commands also work in macOS/Linux terminals; only the `Test-Path` check is PowerShell-specific. On macOS/Linux, use `test -f client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar && echo True`.
 
-## Call the service
-
-1. Open the public URL from [deploy.md](deploy.md). A browser GET of the site root returns 401 JSON. That is the API-key filter, and it means the process is up.
-2. Register a new instance. This is the only route that does not need a key:
-
-The public service URL is `https://licensegraph-3ap32tan3a-ue.a.run.app`.
-
-```bash
-export SERVICE_URL=https://licensegraph-3ap32tan3a-ue.a.run.app
-curl -sS -X POST "$SERVICE_URL/api/clients"
+## Mentor's independent run
+Run from the repository root. Use a fresh instance name to avoid conflicts with records from an earlier rehearsal.
+```powershell
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar register --instance mentor-demo --service-url "https://licensegraph-3ap32tan3a-ue.a.run.app"
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar load --instance mentor-demo client/demo/manifest.json
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar gate --instance mentor-demo --asset Load-Model-B:1 --use internal
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar gate --instance mentor-demo --asset Load-Model-C:1 --use redistribution
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar gate --instance mentor-demo --asset Load-Model-C:1 --use commercial
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar report --instance mentor-demo --asset Load-Model-C:1 --include-history true
 ```
 
-The response contains `clientId` and `apiKey`. Save `apiKey`. It is not shown again. Do not send it to the team chat if the session is recorded.
+## Expected interpretation
+- Registration saves the mentor's credentials locally.
+- Manifest load registers 3 policies, 3 assets, and 2 derivations.
+- Model-B internal use is expected to be `ALLOW`.
+- Model-C redistribution is expected to be `DENY` because `load-license-C` sets `redistribution=false`.
+- The Model-C commercial gate must run before impact analysis so the decision is available for impact comparison.
+- The report should show the history/lineage/decision data the service returns. Run the gate commands before the report.
 
-3. Send `X-API-Key: <apiKey>` on every later request. A wrong key is `401 INVALID_API_KEY`. Another client's data is `404`, not `403`.
-
-The same calls are in [the Postman collection](postman/LicenseGraph.postman_collection.json). Import it, set `serviceUrl`, run `Register client`, and the test script stores `apiKey` for the other requests.
-
-## Client program
-
-The client lives on Yeshitha's branch `t4/module-a-client` until that pull request is merged. After it is on `main`:
-
-```bash
-mvn -f client/pom.xml -B package -DskipTests
-java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar \
-  register --instance mentor --service-url "$SERVICE_URL"
-java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar \
-  load --instance mentor client/demo/manifest.json
-java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar \
-  gate --instance mentor --asset model-C:1 --use commercial
+## Optional mentor-driven policy impact test
+Only run after the basic scenario, and only if impact is included in the agreed demo. The commercial gate above must have run first.
+```powershell
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar load --instance mentor-demo client/demo/manifest-policy-A-v2.json
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar impact --instance mentor-demo --policy load-license-A:1 --current-version 2
 ```
+Expected: 3 affected assets (Dataset-A, Model-B, Model-C). The stored Model-C commercial decision is expected to change from DENY to ALLOW in the impact prediction. The redistribution DENY remains unchanged because policy C still prohibits redistribution. Verify this in a full cloud rehearsal before the mentor run.
 
-Each `--instance` name gets its own key file under `~/.licensegraph-gate/`. Two laptops register two instances. They do not share keys or records.
+## Isolation check with a second mentor instance
+Register a second independent instance but do not load the manifest into it:
+```powershell
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar register --instance mentor-demo-2 --service-url "https://licensegraph-3ap32tan3a-ue.a.run.app"
+java -jar client/target/licensegraph-gate-client-2.0.0-t4-shaded.jar gate --instance mentor-demo-2 --asset Load-Model-C:1 --use internal
+```
+Expected: `404 ASSET_NOT_FOUND` if the service isolates assets by client identity.
 
-`impact` and the compliance `report` command are not in that client build yet. Use Postman for `POST /api/impact-analyses` and `GET /api/assets/{assetId}/versions/{version}/compliance-report`. Revision `licensegraph-00004-4xv` serves both routes.
-
-## Optional GCP access
-
-If the mentor wants to see the project, a teammate with owner rights grants `roles/run.viewer` and `roles/cloudsql.viewer` on `PROJECT_ID`. Do not grant editor, secret accessor, or a downloaded service-account key. The mentor does not need that access to register a client or run the demo.
+## Troubleshooting
+- Credentials/configuration not found: check the instance name and confirm registration succeeded.
+- Duplicate-version conflict while loading: use a fresh instance name; do not repeatedly load the same manifest into an already seeded instance.
+- `404 ASSET_NOT_FOUND` on `mentor-demo`: confirm the manifest was loaded using that same instance name.
+- Service connection failure: verify the service URL and cloud deployment.
+- Never share API keys or local properties files.
